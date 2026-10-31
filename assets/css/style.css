@@ -65,6 +65,31 @@
   --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M0 11 11 0l11 11-11 11Z' fill='none' stroke='%2334478f' stroke-width='1'/%3E%3Ccircle cx='11' cy='11' r='1.6' fill='%2334478f'/%3E%3C/svg%3E");
 }
 
+/* ---------- Deck backs ----------
+   One back is the stock's motif, so a theme only swaps --lattice: the frame, the deep indigo
+   and the monogram stay put, and every back on the page (hero hand, technology cards, deck
+   rail, thumb minis) changes at once. All motifs are drawn in the same blue line, never red. */
+:root[data-back="rosa"] {
+  /* Bicycle Rider Back: an eight-petal filigree rosette with pins between the medallions. */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cg fill='none' stroke='%2334478f' stroke-width='1'%3E%3Cpath d='M11 2.6C14 7 14 15 11 19.4 8 15 8 7 11 2.6Z'/%3E%3Cpath d='M11 2.6C14 7 14 15 11 19.4 8 15 8 7 11 2.6Z' transform='rotate(45 11 11)'/%3E%3Cpath d='M11 2.6C14 7 14 15 11 19.4 8 15 8 7 11 2.6Z' transform='rotate(90 11 11)'/%3E%3Cpath d='M11 2.6C14 7 14 15 11 19.4 8 15 8 7 11 2.6Z' transform='rotate(135 11 11)'/%3E%3C/g%3E%3Cg fill='%2334478f'%3E%3Ccircle cx='11' cy='11' r='1.4'/%3E%3Ccircle cx='0' cy='0' r='1.3'/%3E%3Ccircle cx='22' cy='0' r='1.3'/%3E%3Ccircle cx='0' cy='22' r='1.3'/%3E%3Ccircle cx='22' cy='22' r='1.3'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-back="cerchio"] {
+  /* Tally-Ho Circle Back: concentric rings on a pin grid. */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cg fill='none' stroke='%2334478f' stroke-width='1'%3E%3Ccircle cx='11' cy='11' r='8.6'/%3E%3Ccircle cx='11' cy='11' r='4.3'/%3E%3C/g%3E%3Ccircle cx='11' cy='11' r='1.3' fill='%2334478f'/%3E%3Cg fill='%2334478f'%3E%3Ccircle cx='0' cy='0' r='1.1'/%3E%3Ccircle cx='22' cy='0' r='1.1'/%3E%3Ccircle cx='0' cy='22' r='1.1'/%3E%3Ccircle cx='22' cy='22' r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-back="napoletana"] {
+  /* Italian regional backs: two opposed scrolls around a four-point star. */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cg fill='none' stroke='%2334478f' stroke-width='1'%3E%3Cpath d='M3.4 18.6C3.4 10.6 9.6 4.4 17.6 4.4'/%3E%3Cpath d='M3.4 18.6C3.4 10.6 9.6 4.4 17.6 4.4' transform='rotate(180 11 11)'/%3E%3Ccircle cx='3.4' cy='18.6' r='1.5'/%3E%3Ccircle cx='18.6' cy='3.4' r='1.5'/%3E%3C/g%3E%3Cpath d='M11 6.6 12.4 9.6 15.4 11 12.4 12.4 11 15.4 9.6 12.4 6.6 11 9.6 9.6Z' fill='%2334478f'/%3E%3C/svg%3E");
+}
+:root[data-back="zanne"] {
+  /* Boar tusks, the Clipboar mark: two tapered crescents crossing. */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cg fill='%2334478f'%3E%3Cpath d='M2 20.5C9.5 18.5 15.5 12.5 20.5 2 19.6 10 14 15.6 2 20.5Z'/%3E%3Cpath d='M2 20.5C9.5 18.5 15.5 12.5 20.5 2 19.6 10 14 15.6 2 20.5Z' transform='rotate(180 11 11)'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root[data-back="polvere"] {
+  /* Dust: the language switch's point field, as a back. */
+  --lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cg fill='%2334478f'%3E%3Ccircle cx='4' cy='4.5' r='1.6'/%3E%3Ccircle cx='15.5' cy='3' r='.9'/%3E%3Ccircle cx='9' cy='10.5' r='1.1'/%3E%3Ccircle cx='19' cy='11' r='.8'/%3E%3Ccircle cx='3' cy='16' r='.95'/%3E%3Ccircle cx='12.5' cy='18.5' r='1.4'/%3E%3Ccircle cx='20' cy='20' r='.75'/%3E%3Ccircle cx='6.5' cy='20.5' r='.7'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 /* Night table: the same deck under a low lamp. Surfaces step up in lightness instead of
    inverting; card stock turns noir, indigo backs and the about table keep their colour. */
 :root[data-theme="dark"] {
@@ -160,20 +185,53 @@ svg { fill: currentColor; }
 .nav__links a:hover, .nav__links a[aria-current="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--pip); }
 .nav > nav { margin-left: auto; }
 
-/* Theme switch: a moon on the day table, a sun on the night one. It needs JS, so only JS shows it.
-   Negative margins keep a 40px target without making the bar taller. */
+/* Theme and deck menu: the moon/sun opens a small panel with the theme and the deck's back.
+   It needs JS, so the whole wrapper is only shown to JS. Negative margins keep a 40px target
+   without making the bar taller. */
+.deckmenu { display: none; position: relative; flex: none; margin: -.5rem -.6rem -.5rem -.25rem; }
+html.js .deckmenu { display: grid; }
 .theme-toggle {
-  display: none; place-items: center; flex: none;
-  width: 2.5rem; height: 2.5rem; margin: -.5rem -.6rem -.5rem -.25rem; padding: 0;
+  display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; padding: 0;
   border: 0; border-radius: 50%; background: none; color: var(--ink-2);
   cursor: pointer; transition: color .15s;
 }
-html.js .theme-toggle { display: grid; }
-.theme-toggle:hover { color: var(--ink); }
+.theme-toggle[aria-expanded="true"], .theme-toggle:hover { color: var(--ink); }
 .theme-toggle:focus-visible { border-radius: 50%; outline-offset: -2px; }
 .theme-toggle svg { grid-area: 1 / 1; width: 1.2rem; height: 1.2rem; transition: opacity .25s var(--ease-out), rotate .45s var(--ease-out); }
 .theme-toggle .i-sun, [data-theme="dark"] .theme-toggle .i-moon { opacity: 0; rotate: -60deg; }
 [data-theme="dark"] .theme-toggle .i-sun { opacity: 1; rotate: 0deg; }
+
+.deckmenu__panel {
+  position: absolute; top: calc(100% + .55rem); right: 0; z-index: 30;
+  width: 17.5rem; max-width: calc(100vw - 2rem);
+  display: grid; gap: .85rem; padding: .9rem 1rem 1rem;
+  background: var(--card-raised); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+}
+.deckmenu__panel[hidden] { display: none; }
+.deckmenu__group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.deckmenu__legend { padding: 0 0 .45rem; font-size: .8125rem; line-height: 1; color: var(--ink-2); }
+.deckmenu__themes { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.chip {
+  position: relative; display: grid; place-items: center; padding: .4rem .5rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: .875rem; font-weight: 500; color: var(--ink-2);
+  cursor: pointer; transition: color .15s, border-color .15s, background-color .15s;
+}
+.chip:hover { color: var(--ink); }
+.chip:has(input:checked) { border-color: var(--ink-2); color: var(--ink); background: var(--paper); }
+.chip input:focus-visible + span { outline: 2px solid var(--deck-ink); outline-offset: .35rem; border-radius: 4px; }
+
+.deckmenu__backs { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; }
+.opt { position: relative; display: grid; cursor: pointer; }
+.opt input { position: absolute; inset: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.back.opt__swatch { width: 100%; aspect-ratio: 63 / 88; border-radius: 4px; transition: box-shadow .15s; }
+.opt__swatch .back__lattice { background-size: 34cqi 34cqi; }
+.opt:hover .opt__swatch { box-shadow: 0 0 0 2px var(--line); }
+.opt input:checked + .opt__swatch { box-shadow: 0 0 0 2px var(--deck-ink); }
+.opt input:focus-visible + .opt__swatch { outline: 2px solid var(--deck-ink); outline-offset: 2px; }
 
 /* Language switch: a small pill, quieter than the section links beside it. */
 .nav__lang {
@@ -649,19 +707,18 @@ html.deckbar-on .mini { left: 7px; width: 30px; height: 42px; }
 .dcard[aria-current] .dcard__text { text-decoration: underline; text-decoration-color: var(--pip); text-decoration-thickness: 1.5px; text-underline-offset: .3em; }
 .dcard:focus-visible { outline: 2px solid var(--deck-ink); outline-offset: 3px; }
 
-/* Desktop: the same section cards become a fixed vertical stack on the right edge. Page order runs
-   top to bottom; the current section's card is face up, every other card shows its back. Clicking a
-   covered card turns it over and takes you to its section. */
+/* Desktop: no line, just the section cards floating on the right edge where their sections sit, so the
+   gaps spell out how long each section is. The face-up card is the cursor: crossing a section slides it
+   under the next card, both turn, and the new card comes up while the old one goes back to its place. */
 html.deckbar-on .deckbar__fan {
-  --w: 46px; --h: 62px; --step: 12px;
-  position: absolute; right: 6px; top: 50%; translate: 0 -50%;
-  width: var(--w); height: calc(var(--h) + (var(--n, 6) - 1) * var(--step));
-  perspective: 900px; pointer-events: auto;
+  --w: 46px; --h: 62px;
+  position: absolute; right: 6px; top: 6rem; bottom: 2rem;
+  width: var(--w); height: auto;
+  perspective: 900px; pointer-events: none;
 }
 html.deckbar-on .deckbar__fan li {
-  position: absolute; right: 0; top: calc(var(--i, 0) * var(--step));
-  z-index: calc(10 + var(--i, 0));
-  will-change: transform;
+  position: absolute; right: 0; top: var(--y, 0px);
+  z-index: 10; pointer-events: auto; will-change: transform;
 }
 html.deckbar-on .dcard {
   position: relative; left: auto; top: auto; display: block;

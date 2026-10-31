@@ -8,7 +8,7 @@
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  theme(reduceMotion);
+  deckMenu(reduceMotion);
 
   // Highlight the nav link of the section in view. The links' fragment ids differ per language, so the
   // map and the observations are rebuilt whenever the language switch rewrites the page.
@@ -258,17 +258,33 @@
     const dur = (s) => (reduce ? 0 : s);
     const rad = (deg) => (deg * Math.PI) / 180;
 
-    let cards = [], targets = [];
+    let cards = [], targets = [], starts = [], ys = [];
     let desktop = false, open = false, active = -1, geo = null;
-    let openTimer = 0, closeTimer = 0, openScroll = 0, holdUntil = 0;
+    let openTimer = 0, closeTimer = 0, openScroll = 0, jumpTarget = null, jumpTimer = 0;
     let dragging = false, dragged = false, startY = 0, startScroll = 0;
 
     // The cards' fragment ids differ per language, so they are re-read after the switch rewrites them.
     const bind = () => {
       cards = [...fan.querySelectorAll('.dcard')];
       targets = cards.map((c) => document.querySelector(c.hash));
-      fan.style.setProperty('--n', cards.length);
-      cards.forEach((c, i) => c.parentElement.style.setProperty('--i', i));
+      place();
+    };
+
+    // Each card sits where its section starts along the page, so the gaps on the right edge are the
+    // section lengths. If short sections squeeze the cards together, the whole column is compressed.
+    const place = () => {
+      if (!desktop || !cards.length) return;
+      const span = Math.max(1, fan.clientHeight - cards[0].offsetHeight);
+      const max = Math.max(1, root.scrollHeight - window.innerHeight);
+      starts = targets.map((t) => (t ? t.getBoundingClientRect().top + window.scrollY - 80 : 0));
+      ys = starts.map((s) => Math.min(1, Math.max(0, s / max)) * span);
+      const gap = cards[0].offsetHeight + 4;
+      for (let i = 1; i < ys.length; i++) if (ys[i] < ys[i - 1] + gap) ys[i] = ys[i - 1] + gap;
+      if (ys[ys.length - 1] > span) {
+        const k = span / ys[ys.length - 1];
+        ys = ys.map((y) => y * k);
+      }
+      cards.forEach((c, i) => c.parentElement.style.setProperty('--y', `${Math.round(ys[i])}px`));
     };
     bind();
 
@@ -336,43 +352,57 @@
       if (focusThumb) thumb.focus();
     };
 
-    // Move the face to another section. On desktop the outgoing card lifts, passes over the target
-    // card and turns face down while the target turns up; the two turns are one move.
+    // Move the face to another section. On desktop the outgoing card lifts and slides under the target
+    // card; the two turn in one move, then it goes back to its own place showing its back again.
     const setActive = (i) => {
       if (i === active) return;
       const first = active < 0, from = active;
       active = i;
       const li = from >= 0 ? cards[from]?.parentElement : null;
-      if (first || !desktop || reduce || !li) { commit(); return; }
-      const step = parseFloat(getComputedStyle(fan).getPropertyValue('--step')) || 12;
-      const distance = Math.sign(i - from) || 1;
+      const targetLi = cards[i]?.parentElement;
+      if (first || !desktop || reduce || !li || !targetLi) { commit(); return; }
+      const dy = (ys[i] ?? 0) - (ys[from] ?? 0);
       cards.forEach((c) => {
         const l = c.parentElement;
-        if (l === li) return;
         gsap.killTweensOf(l);
-        l.style.transform = '';
-        l.style.zIndex = '';
+        if (l !== li) { l.style.transform = ''; l.style.zIndex = ''; }
       });
-      gsap.killTweensOf(li);
+      const travel = Math.min(0.4, Math.max(0.2, Math.abs(dy) / 1100));
+      const turn = 0.06 + travel;
+      // Written straight onto the items: the traveling card must slide beneath the target card whichever
+      // way the deck is crossed.
+      targetLi.style.zIndex = '40';
+      li.style.zIndex = '30';
       gsap.timeline()
-        .set(li, { zIndex: 60 })
-        .to(li, { x: -9, scale: 1.05, duration: 0.18, ease: 'power2.out', overwrite: true })
-        .to(li, { y: distance * step * 0.85, duration: 0.24, ease: 'power2.inOut' }, 0.16)
-        .add(commit, 0.34)
-        .to(li, { x: 0, y: 0, scale: 1, duration: 0.4, ease: 'power2.out' }, 0.36)
+        .to(li, { x: -9, scale: 1.04, duration: 0.14, ease: 'power2.out', overwrite: true })
+        .to(li, { y: dy, duration: travel, ease: 'power2.inOut' }, 0.06)
+        .add(commit, turn)
+        // Under the new face card it slides home as a covered card, never over the card it just turned.
+        .add(() => { li.style.zIndex = '12'; }, turn)
+        .to(li, { y: 0, x: 0, scale: 1, duration: 0.38, ease: 'power2.out' }, turn + 0.1)
         .add(() => { li.style.transform = ''; li.style.zIndex = ''; });
     };
 
     let ticking = false;
     const update = () => {
       ticking = false;
-      // A card click already turned the target face up; the jump it starts must not replay the pass
-      // through every section it crosses on the way.
-      if (performance.now() < holdUntil) return;
-      // Active section: the last one whose top has crossed 40% of the viewport.
-      const line = window.innerHeight * 0.4;
+      // A click starts a smooth jump: hold the face on the clicked card until the page lands, so the
+      // sections crossed on the way cannot turn the deck back and forth.
+      if (jumpTarget !== null) {
+        if (Math.abs(window.scrollY - jumpTarget) <= 6) jumpTarget = null;
+        else return;
+      }
+      // Active section: on desktop the last card the reader has reached, read from the same offsets the
+      // cards were placed with, so the face always agrees with where the cards sit; on touch, the
+      // section past 40% of the screen.
       let next = 0;
-      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line) next = i; });
+      if (desktop && starts.length) {
+        const reached = window.scrollY + 80;
+        starts.forEach((s, i) => { if (s <= reached) next = i; });
+      } else {
+        const line = window.innerHeight * 0.4;
+        targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line) next = i; });
+      }
       if (next !== active) setActive(next);
       if (!desktop && open && Math.abs(window.scrollY - openScroll) > 40) closeFan(false);
     };
@@ -380,6 +410,8 @@
 
     const applyMode = () => {
       closeFan(false);
+      jumpTarget = null;
+      clearTimeout(jumpTimer);
       desktop = desktopQuery.matches;
       root.classList.toggle('deckbar-on', desktop);
       // The touch fan and the desktop rail are the same cards: drop the fan's inline geometry when the
@@ -393,6 +425,7 @@
       });
       thumb.style.transform = '';
       active = -1;
+      place();
       update();
     };
 
@@ -454,8 +487,10 @@
         if (desktop) {
           setActive(i);
           // The link's own smooth jump follows; hold the scroll-driven turns until it lands.
-          holdUntil = performance.now() + (reduce ? 0 : 900);
-          setTimeout(schedule, reduce ? 0 : 900);
+          const sec = targets[i];
+          jumpTarget = sec ? sec.getBoundingClientRect().top + window.scrollY - 80 : null;
+          clearTimeout(jumpTimer);
+          jumpTimer = setTimeout(() => { jumpTarget = null; schedule(); }, 2500);
         } else if (open) closeFan(false);
       });
     });
@@ -464,8 +499,12 @@
     bar.addEventListener('focusout', (e) => { if (open && !bar.contains(e.relatedTarget)) closeFan(false); });
 
     window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', () => { closeFan(false); schedule(); });
-    ScrollTrigger.addEventListener('refresh', schedule);
+    // Any deliberate scroll cancels a click's jump hold.
+    for (const ev of ['wheel', 'touchstart']) window.addEventListener(ev, () => { jumpTarget = null; }, { passive: true });
+    window.addEventListener('keydown', () => { jumpTarget = null; });
+    window.addEventListener('resize', () => { closeFan(false); place(); schedule(); });
+    window.addEventListener('load', place);
+    ScrollTrigger.addEventListener('refresh', () => { place(); schedule(); });
     desktopQuery.addEventListener('change', applyMode);
     // The language switch rewrites the sections' ids and hrefs, so the cards are read again and re-faced.
     document.addEventListener('ldb:lang', () => { bind(); commit(); schedule(); });
@@ -473,34 +512,73 @@
     applyMode();
   }
 
-  // Theme: the head script applies the saved choice, else the system's; this keeps it in sync.
-  function theme(reduce) {
+  // Theme and deck back: the head script applies the saved choices before paint; this panel changes them.
+  function deckMenu(reduce) {
     const root = document.documentElement;
-    const toggle = document.querySelector('[data-theme-toggle]');
+    const wrap = document.querySelector('[data-deckmenu]');
+    const toggle = wrap?.querySelector('[data-deckmenu-toggle]');
+    const panel = wrap?.querySelector('[data-deckmenu-panel]');
     const meta = document.querySelector('meta[name="theme-color"]');
     const system = window.matchMedia('(prefers-color-scheme: dark)');
-    const key = 'ldb-theme'; // also read by the head script in index.html
-    const saved = () => {
+    // Both keys are read by the head script in the pages.
+    const themeKey = 'ldb-theme', backKey = 'ldb-deck-back';
+    const backs = ['graffa', 'rosa', 'cerchio', 'napoletana', 'zanne', 'polvere'];
+    const themeChoices = [...document.querySelectorAll('[data-theme-choice]')];
+    const backChoices = [...document.querySelectorAll('[data-back-choice]')];
+
+    const savedTheme = () => {
       try {
-        const v = localStorage.getItem(key);
+        const v = localStorage.getItem(themeKey);
         return v === 'dark' || v === 'light' ? v : null;
       } catch { return null; }
     };
-    const apply = (t) => {
+    const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage blocked: the choice lasts this visit */ } };
+
+    const applyTheme = (t) => {
       root.dataset.theme = t;
-      toggle?.setAttribute('aria-pressed', String(t === 'dark'));
       meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
+      for (const r of themeChoices) r.checked = r.value === t;
     };
-    apply(root.dataset.theme === 'dark' ? 'dark' : 'light');
+    const applyBack = (b) => {
+      root.dataset.back = backs.includes(b) ? b : 'graffa';
+      for (const r of backChoices) r.checked = r.value === root.dataset.back;
+    };
+
+    applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+    applyBack(root.dataset.back);
+
     // A choice made on this page wins over the system even when storage is blocked.
     let picked = false;
-    system.addEventListener('change', (e) => { if (!picked && !saved()) apply(e.matches ? 'dark' : 'light'); });
-    toggle?.addEventListener('click', () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      picked = true;
-      try { localStorage.setItem(key, next); } catch { /* storage blocked: the choice lasts this visit */ }
-      if (reduce || !document.startViewTransition) apply(next);
-      else document.startViewTransition(() => apply(next));
+    system.addEventListener('change', (e) => { if (!picked && !savedTheme()) applyTheme(e.matches ? 'dark' : 'light'); });
+
+    for (const r of themeChoices) {
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        picked = true;
+        keep(themeKey, r.value);
+        if (reduce || !document.startViewTransition) applyTheme(r.value);
+        else document.startViewTransition(() => applyTheme(r.value));
+      });
+    }
+    for (const r of backChoices) {
+      r.addEventListener('change', () => {
+        if (!r.checked) return;
+        keep(backKey, r.value);
+        applyBack(r.value);
+      });
+    }
+
+    if (!wrap || !toggle || !panel) return;
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    document.addEventListener('pointerdown', (e) => {
+      if (!panel.hidden && !wrap.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); }
     });
   }
 
