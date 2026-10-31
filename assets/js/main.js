@@ -10,8 +10,9 @@
 
   theme(reduceMotion);
 
-  // Highlight the nav link of the section in view.
-  const links = new Map([...document.querySelectorAll('.nav__links a')].map((a) => [a.hash.slice(1), a]));
+  // Highlight the nav link of the section in view. The links' fragment ids differ per language, so the
+  // map and the observations are rebuilt whenever the language switch rewrites the page.
+  let links = new Map();
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) {
       const link = links.get(e.target.id);
@@ -21,7 +22,12 @@
       }
     }
   }, { rootMargin: '-45% 0px -50% 0px' });
-  links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  const bindNav = () => {
+    spy.disconnect();
+    links = new Map([...document.querySelectorAll('.nav__links a')].map((a) => [a.hash.slice(1), a]));
+    links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  };
+  bindNav();
 
   if (hero && !reduceMotion) suitDust(hero);
 
@@ -235,49 +241,58 @@
     });
   }
 
-  // 6. Deck scrollbar: a small deck is the scroll thumb; it fans out into one card per section.
+  // 6. Deck scrollbar. Touch: a small deck sits bottom-right and fans out. Desktop: the same section
+  //    cards become a fixed vertical stack on the right edge in page order, the current section face up,
+  //    every other card covered. The face travels with the scroll: the current card slides over the next
+  //    one and both turn as a section is crossed; a covered card turns over and jumps when clicked.
   function deckbar(reduce) {
     const bar = document.querySelector('[data-deckbar]');
     if (!bar) return;
     const root = document.documentElement;
+    const fan = bar.querySelector('.deckbar__fan');
     const thumb = bar.querySelector('.deckbar__thumb');
     const face = thumb.querySelector('.mini--face');
     const facePip = face.querySelector('use');
     const scrim = bar.querySelector('[data-deckbar-scrim]');
-    const cards = [...bar.querySelectorAll('.dcard')];
-    const targets = cards.map((c) => document.querySelector(c.hash));
-    const navEl = document.querySelector('[data-nav]');
     const desktopQuery = window.matchMedia('(min-width: 861px) and (pointer: fine)');
     const dur = (s) => (reduce ? 0 : s);
     const rad = (deg) => (deg * Math.PI) / 180;
 
-    let desktop = false, open = false, active = -1, thumbY = 0, geo = null;
-    let openTimer = 0, closeTimer = 0, openedAt = 0, openScroll = 0;
-    let dragging = false, dragged = false, startY = 0, startThumb = 0;
+    let cards = [], targets = [];
+    let desktop = false, open = false, active = -1, geo = null;
+    let openTimer = 0, closeTimer = 0, openScroll = 0, holdUntil = 0;
+    let dragging = false, dragged = false, startY = 0, startScroll = 0;
 
-    const track = () => {
-      const top = navEl.offsetHeight + 10;
-      return { top, range: Math.max(0, window.innerHeight - top - 10 - thumb.offsetHeight) };
+    // The cards' fragment ids differ per language, so they are re-read after the switch rewrites them.
+    const bind = () => {
+      cards = [...fan.querySelectorAll('.dcard')];
+      targets = cards.map((c) => document.querySelector(c.hash));
+      fan.style.setProperty('--n', cards.length);
+      cards.forEach((c, i) => c.parentElement.style.setProperty('--i', i));
+    };
+    bind();
+
+    // Exactly one card is face up: the current section's, lifted above the cards that follow it. The
+    // thumb keeps its own face for touch.
+    const commit = () => {
+      if (active < 0) return;
+      cards.forEach((c, j) => {
+        if (j === active) { c.setAttribute('data-face', ''); c.setAttribute('aria-current', 'location'); }
+        else { c.removeAttribute('data-face'); c.removeAttribute('aria-current'); }
+        c.parentElement.style.zIndex = j === active ? 40 : '';
+      });
+      facePip.setAttribute('href', `#pip-${cards[active].dataset.suit}`);
+      face.classList.toggle('is-red', cards[active].classList.contains('dcard--red'));
     };
 
-    // Fan geometry: a gentle arc around a pivot far off the right edge. Each card leaves a strip of
-    // its upper edge uncovered, wide enough for its label; labels turn with their card, never past it.
+    // Fan geometry (touch only): a gentle arc around a pivot far off the right edge. Each card leaves a
+    // strip of its upper edge uncovered, wide enough for its label; labels turn with their card, never past it.
     const geometry = () => {
       const t = thumb.getBoundingClientRect();
       const tc = { x: t.left + t.width / 2, y: t.top + t.height / 2 };
-      const vw = root.clientWidth, vh = window.innerHeight;
+      const vw = root.clientWidth;
       const step = (from, to) => cards.map((_, i) => from + ((to - from) * i) / (cards.length - 1));
-      if (desktop) {
-        // Centred on the thumb when it can be. The inner ends stop short of the thumb, including the
-        // corners of the outermost (most rotated) cards, so the thumb stays clickable at every scroll position.
-        const cw = 184, ch = 124, reach = 600, span = 13;
-        const inset = t.width + 10 + (reach - cw) * (1 - Math.cos(rad(span))) + (ch / 2) * Math.sin(rad(span));
-        const half = reach * Math.sin(rad(span)) + ch / 2 + 8;
-        const lo = navEl.offsetHeight + half, hi = vh - half;
-        const py = lo > hi ? vh / 2 : Math.min(Math.max(tc.y, lo), hi);
-        return { px: vw - inset + reach - cw, py, cw, ch, gap: reach - cw, angles: step(span, -span), tc };
-      }
-      // Touch: the fan rises from just above the thumb in the bottom-right corner.
+      // The fan rises from just above the thumb in the bottom-right corner.
       const cw = 170, ch = 112, reach = 560, inset = 22;
       return { px: vw - inset + reach - cw, py: t.top - ch / 2 - 12, cw, ch, gap: reach - cw, angles: step(26, 0), tc };
     };
@@ -293,7 +308,6 @@
       clearTimeout(closeTimer);
       if (open) return;
       open = true;
-      openedAt = performance.now();
       openScroll = window.scrollY;
       geo = geometry();
       bar.setAttribute('data-open', '');
@@ -322,29 +336,39 @@
       if (focusThumb) thumb.focus();
     };
 
+    // Move the face to another section. On desktop the outgoing card lifts, passes over the target
+    // card and turns face down while the target turns up; the two turns are one move.
     const setActive = (i) => {
-      const first = active < 0;
+      if (i === active) return;
+      const first = active < 0, from = active;
       active = i;
-      cards.forEach((c, j) => (j === i ? c.setAttribute('aria-current', 'location') : c.removeAttribute('aria-current')));
-      const swap = () => {
-        facePip.setAttribute('href', `#pip-${cards[i].dataset.suit}`);
-        face.classList.toggle('is-red', cards[i].classList.contains('dcard--red'));
-      };
-      // The top card of the thumb turns over to the new section's suit.
-      if (first || reduce) swap();
-      else gsap.timeline().to(face, { scaleX: 0, duration: 0.12, ease: 'power1.in' }).call(swap).to(face, { scaleX: 1, duration: 0.18, ease: 'power1.out' });
-      if (open) cards.forEach((c, j) => gsap.to(c, { ...rest(j), duration: dur(0.3), ease: 'power3.out' }));
+      const li = from >= 0 ? cards[from]?.parentElement : null;
+      if (first || !desktop || reduce || !li) { commit(); return; }
+      const step = parseFloat(getComputedStyle(fan).getPropertyValue('--step')) || 12;
+      const distance = Math.sign(i - from) || 1;
+      cards.forEach((c) => {
+        const l = c.parentElement;
+        if (l === li) return;
+        gsap.killTweensOf(l);
+        l.style.transform = '';
+        l.style.zIndex = '';
+      });
+      gsap.killTweensOf(li);
+      gsap.timeline()
+        .set(li, { zIndex: 60 })
+        .to(li, { x: -9, scale: 1.05, duration: 0.18, ease: 'power2.out', overwrite: true })
+        .to(li, { y: distance * step * 0.85, duration: 0.24, ease: 'power2.inOut' }, 0.16)
+        .add(commit, 0.34)
+        .to(li, { x: 0, y: 0, scale: 1, duration: 0.4, ease: 'power2.out' }, 0.36)
+        .add(() => { li.style.transform = ''; li.style.zIndex = ''; });
     };
 
     let ticking = false;
     const update = () => {
       ticking = false;
-      const max = root.scrollHeight - window.innerHeight;
-      if (desktop) {
-        const { top, range } = track();
-        thumbY = top + (max > 0 ? window.scrollY / max : 0) * range;
-        thumb.style.transform = `translate3d(0, ${thumbY}px, 0)`;
-      }
+      // A card click already turned the target face up; the jump it starts must not replay the pass
+      // through every section it crosses on the way.
+      if (performance.now() < holdUntil) return;
       // Active section: the last one whose top has crossed 40% of the viewport.
       const line = window.innerHeight * 0.4;
       let next = 0;
@@ -358,63 +382,82 @@
       closeFan(false);
       desktop = desktopQuery.matches;
       root.classList.toggle('deckbar-on', desktop);
+      // The touch fan and the desktop rail are the same cards: drop the fan's inline geometry when the
+      // rail takes over, and the rail's CSS transform when the fan does.
+      cards.forEach((c) => {
+        const li = c.parentElement;
+        gsap.killTweensOf([c, li]);
+        gsap.set(c, { clearProps: 'all' });
+        li.style.transform = '';
+        li.style.zIndex = '';
+      });
       thumb.style.transform = '';
+      active = -1;
       update();
     };
 
-    // Desktop: hovering the deck fans it out.
+    // Touch: hovering or focusing the deck opens the fan. Desktop never fans.
     bar.addEventListener('pointerenter', (e) => {
-      if (!desktop || e.pointerType !== 'mouse' || dragging) return;
+      if (desktop || e.pointerType !== 'mouse' || dragging) return;
       clearTimeout(closeTimer);
       openTimer = setTimeout(() => openFan(false), 90);
     });
     bar.addEventListener('pointerleave', () => {
-      if (!desktop || dragging) return;
+      if (desktop || dragging) return;
       clearTimeout(openTimer);
       closeTimer = setTimeout(() => closeFan(false), 260);
     });
 
-    // Click or keyboard toggles; a hover-opened fan ignores the click that follows it.
+    // Touch: a tap on the thumb toggles the fan.
     thumb.addEventListener('click', (e) => {
       if (dragged) return;
-      if (open && desktop && performance.now() - openedAt < 600) return;
       if (open) closeFan(false); else openFan(e.detail === 0);
     });
 
-    // Desktop: drag the deck like a scrollbar thumb.
-    thumb.addEventListener('pointerdown', (e) => {
+    // Desktop: dragging the stack scrubs the page, like a scrollbar thumb.
+    fan.addEventListener('pointerdown', (e) => {
       if (!desktop || e.button !== 0) return;
-      dragging = true; dragged = false; startY = e.clientY; startThumb = thumbY;
-      thumb.setPointerCapture(e.pointerId);
+      dragging = true; dragged = false; startY = e.clientY; startScroll = window.scrollY;
+      fan.setPointerCapture(e.pointerId);
     });
-    thumb.addEventListener('pointermove', (e) => {
+    fan.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dy = e.clientY - startY;
       if (!dragged && Math.abs(dy) < 4) return;
-      if (!dragged) { dragged = true; closeFan(false); }
-      const { top, range } = track();
-      const y = Math.min(Math.max(startThumb + dy, top), top + range);
+      dragged = true;
       const max = root.scrollHeight - window.innerHeight;
-      window.scrollTo({ top: range > 0 ? ((y - top) / range) * max : 0, behavior: 'instant' });
+      const ratio = max / Math.max(1, fan.offsetHeight);
+      window.scrollTo({ top: startScroll + dy * ratio, behavior: 'instant' });
     });
     const endDrag = (e) => {
       if (!dragging) return;
       dragging = false;
       // The click that may follow a drag is swallowed above; clear the flag once it has had its chance.
       if (dragged) setTimeout(() => { dragged = false; }, 0);
-      if (thumb.hasPointerCapture(e.pointerId)) thumb.releasePointerCapture(e.pointerId);
+      if (fan.hasPointerCapture(e.pointerId)) fan.releasePointerCapture(e.pointerId);
     };
-    thumb.addEventListener('pointerup', endDrag);
-    thumb.addEventListener('pointercancel', endDrag);
+    fan.addEventListener('pointerup', endDrag);
+    fan.addEventListener('pointercancel', endDrag);
+    fan.addEventListener('dragstart', (e) => e.preventDefault());
 
     cards.forEach((c, i) => {
       const out = () => { if (open) gsap.to(c, { ...fanned(i, 24), duration: dur(0.25), ease: 'power3.out' }); };
       const back = () => { if (open) gsap.to(c, { ...rest(i), duration: dur(0.3), ease: 'power3.out' }); };
-      c.addEventListener('pointerenter', out);
-      c.addEventListener('pointerleave', back);
-      c.addEventListener('focus', out);
-      c.addEventListener('blur', back);
-      c.addEventListener('click', () => closeFan(false));
+      c.addEventListener('pointerenter', () => { if (!desktop) out(); });
+      c.addEventListener('pointerleave', () => { if (!desktop) back(); });
+      c.addEventListener('focus', () => { if (!desktop) out(); });
+      c.addEventListener('blur', () => { if (!desktop) back(); });
+      // A drag ends in a click we never asked for. Otherwise the card turns over at once and the link's
+      // own jump takes the reader to its section.
+      c.addEventListener('click', (e) => {
+        if (dragged) { e.preventDefault(); return; }
+        if (desktop) {
+          setActive(i);
+          // The link's own smooth jump follows; hold the scroll-driven turns until it lands.
+          holdUntil = performance.now() + (reduce ? 0 : 900);
+          setTimeout(schedule, reduce ? 0 : 900);
+        } else if (open) closeFan(false);
+      });
     });
     scrim.addEventListener('click', () => closeFan(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) closeFan(true); });
@@ -424,6 +467,8 @@
     window.addEventListener('resize', () => { closeFan(false); schedule(); });
     ScrollTrigger.addEventListener('refresh', schedule);
     desktopQuery.addEventListener('change', applyMode);
+    // The language switch rewrites the sections' ids and hrefs, so the cards are read again and re-faced.
+    document.addEventListener('ldb:lang', () => { bind(); commit(); schedule(); });
     root.classList.add('deckbar-ready');
     applyMode();
   }

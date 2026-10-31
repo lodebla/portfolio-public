@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clipboar · Lorenzo De Blasiis</title>
+  <meta name="description" content="Clipboar, the clipboard history for the browser and for Windows built by Lorenzo De Blasiis: what it does, how it works, how it is tested.">
+  <meta property="og:title" content="Clipboar · Lorenzo De Blasiis">
+  <meta property="og:description" content="The clipboard that remembers: the effect, the method and the proof.">
+  <meta property="og:type" content="article">
+  <meta name="theme-color" content="#f4f6fa">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/bodoni-moda-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/style.css?v=9">
+  <script>
+    // Theme before first paint: the saved choice (key shared with main.js), else the system's.
+    (function (d) {
+      var t;
+      d.classList.add('js');
+      try { t = localStorage.getItem('ldb-theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.dataset.theme = t;
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(d).getPropertyValue('--paper').trim();
+    })(document.documentElement);
+  </script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="pip-spade" viewBox="0 0 100 100"><path d="M50 4C34 26 6 42 6 62c0 15 15 25 30 19 5-2 9-6 11-11-1 11-5 19-13 26h32c-8-7-12-15-13-26 2 5 6 9 11 11 15 6 30-4 30-19C94 42 66 26 50 4Z"/></symbol>
+    <symbol id="pip-heart" viewBox="0 0 100 100"><path d="M50 93C35 76 5 59 5 33 5 17 17 7 30 7c10 0 17 6 20 14 3-8 10-14 20-14 13 0 25 10 25 26 0 26-30 43-45 60Z"/></symbol>
+    <symbol id="pip-diamond" viewBox="0 0 100 100"><path d="M50 3Q68 30 88 50 68 70 50 97 32 70 12 50 32 30 50 3Z"/></symbol>
+    <symbol id="pip-club" viewBox="0 0 100 100"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="58" r="20"/><circle cx="73" cy="58" r="20"/><path d="M46 52c0 20-4 32-12 43h32c-8-11-12-23-12-43Z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3 5.5h18v13H3z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="m3.5 6 8.5 7 8.5-7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-5-5 5 5 5-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m5-5-5 5 5 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M21 13.2A9 9 0 1 1 10.8 3a7.4 7.4 0 0 0 10.2 10.2Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  </svg>
+
+  <a class="skip" href="#effect">Skip to the effect</a>
+
+  <header class="nav" data-nav>
+    <a class="nav__mark" href="index.html" aria-label="Lorenzo De Blasiis, back to the home page">
+      <svg aria-hidden="true"><use href="#pip-spade"/></svg>
+      <span>L. De Blasiis</span>
+    </a>
+    <nav aria-label="Site sections">
+      <ul class="nav__links">
+        <li><a href="index.html#repertoire">Repertoire</a></li>
+        <li><a href="index.html#about">About</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <a class="nav__lang" href="../clipboar.html" hreflang="it" lang="it" data-lang-switch>IT<span class="visually-hidden"> – versione italiana</span></a>
+    <button class="theme-toggle" type="button" aria-pressed="false" data-theme-toggle>
+      <span class="visually-hidden">Dark theme</span>
+      <svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      <svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+    </button>
+  </header>
+
+  <nav class="deckbar" data-deckbar aria-label="Deck of sections">
+    <div class="deckbar__scrim" data-deckbar-scrim></div>
+    <button class="deckbar__thumb" type="button" aria-expanded="false" aria-controls="deckbar-fan">
+      <span class="visually-hidden">Page sections</span>
+      <span class="mini mini--back" aria-hidden="true"></span>
+      <span class="mini mini--back" aria-hidden="true"></span>
+      <span class="mini mini--face" aria-hidden="true"><svg><use href="#pip-spade"/></svg></span>
+    </button>
+    <ol class="deckbar__fan" id="deckbar-fan">
+      <li><a class="dcard" href="#top" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Clipboar</span></span></a></li>
+      <li><a class="dcard dcard--red" href="#effect" data-suit="heart"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-heart"/></svg><span class="dcard__text">The effect</span></span></a></li>
+      <li><a class="dcard" href="#method" data-suit="club"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-club"/></svg><span class="dcard__text">The method</span></span></a></li>
+      <li><a class="dcard dcard--red" href="#proof" data-suit="diamond"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-diamond"/></svg><span class="dcard__text">The proof</span></span></a></li>
+      <li><a class="dcard" href="#contact" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Contact</span></span></a></li>
+    </ol>
+  </nav>
+
+  <main id="top">
+    <section class="case-hero" aria-labelledby="case-title">
+      <div class="case-hero__stage">
+        <div class="case-hero__text">
+          <a class="case-back" href="index.html#clipboar"><svg aria-hidden="true"><use href="#i-back"/></svg>The repertoire</a>
+          <h1 id="case-title" class="case-title"><img class="case-title__icon" src="../assets/clipboar/icon.svg" alt="" width="128" height="128">Clipboar</h1>
+          <p class="case-tag">The clipboard that remembers</p>
+          <p class="case-lede">Clipboard history for the browser and the Windows desktop. Your clips stay on your computer, encryption is optional, and the browser and the desktop app sync locally.</p>
+          <p class="case-aside">Why “Clipboar”? It's a clipboard that hoards everything, like a <i lang="en">boar</i>.</p>
+          <dl class="case-facts">
+            <div><dt>Browser</dt><dd>Chrome, Edge, Firefox</dd></div>
+            <div><dt>Desktop</dt><dd>Windows 10 and 11</dd></div>
+            <div><dt>Version</dt><dd>0.11.2</dd></div>
+            <div><dt>Code</dt><dd>Over 300 commits, open source soon (MIT)</dd></div>
+          </dl>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#effect">See the effect <svg aria-hidden="true"><use href="#i-down"/></svg></a>
+            <a class="btn btn--ghost" href="https://github.com/lodebla" rel="me noopener" target="_blank"><svg aria-hidden="true"><use href="#i-github"/></svg> GitHub</a>
+          </div>
+        </div>
+        <figure class="shot shot--hero">
+          <div class="shot__card"><img src="../assets/clipboar/tooltip.webp" alt="The Clipboar Tooltip, in its Italian interface, open below the Message field: category tabs, search and a list of recent clips, the first one highlighted." width="1360" height="1506" fetchpriority="high"></div>
+          <figcaption>The Tooltip, next to the field you are typing in. Real screenshot of the Italian interface, sample data.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="effect" class="case-section" aria-labelledby="effect-title">
+      <header class="section-head">
+        <h2 id="effect-title">The effect</h2>
+        <p>You copy as usual. Clipboar remembers everything and puts the right clip back in your hand, right where you are typing.</p>
+      </header>
+      <ol class="moves">
+        <li class="move">
+          <div class="move__text">
+            <h3>Copy, as usual</h3>
+            <p>Text, links, code, colors, images and, on the desktop, files too: everything lands in the history, already sorted into categories, with your own rules if you need them.</p>
+            <p>To find a clip, just type part of it: under four characters the exact string counts, from four up similarity counts too. Text inside images becomes searchable through OCR, which runs on your computer.</p>
+            <p>Pinned clips stay as long as you want, the others for 30 days or for the time you choose.</p>
+            <p class="keys"><span>Popup</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd></p>
+          </div>
+          <figure class="shot shot--portrait" data-reveal>
+            <div class="shot__card"><img src="../assets/clipboar/popup.webp" alt="The Clipboar extension popup, in its Italian interface: category tabs with counts, search, filters and the first clips in the history." width="800" height="1200" loading="lazy"></div>
+            <figcaption>The extension popup. Real screenshot of the Italian interface, sample data.</figcaption>
+          </figure>
+        </li>
+        <li class="move">
+          <div class="move__text">
+            <h3>Paste it without lifting your hands</h3>
+            <p>The Tooltip opens the history next to the field you are typing in. Quick Armory is a keyboard carousel: scroll through recent clips or the ones assigned to slots, press Enter and the clip lands in the field you opened it from.</p>
+            <p>Quick Paste pastes with a single shortcut, by slot or by recency. In the browser, typing <code>::tag</code> in a field expands the clip with that label.</p>
+            <p class="keys"><span>Tooltip</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> <span>Quick Armory</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></p>
+          </div>
+          <figure class="shot" data-reveal>
+            <div class="shot__card"><img src="../assets/clipboar/armory.webp" alt="Clipboar's Quick Armory, in its Italian interface: categories on the left, three clips in a carousel with the second selected, and the keys to scroll, paste and close." width="1520" height="632" loading="lazy"></div>
+            <figcaption>Quick Armory. Real screenshot of the Italian interface, sample data.</figcaption>
+          </figure>
+        </li>
+        <li class="move move--plain">
+          <div class="move__text">
+            <h3>Outside the browser too</h3>
+            <p>On Windows the app lives in the notification area: Tooltip and Quick Armory work in every application, capture pauses with a shortcut and you can exclude the apps you don't want recorded. On first launch you choose a simple or an encrypted profile.</p>
+            <p class="keys"><span>Pause</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> <span>Quick Paste</span> <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>9</kbd></p>
+            <p class="keys__note">These are the default shortcuts for Chrome, Edge and Windows. On Firefox, Tooltip and Quick Armory use <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> and <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd>.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="method" class="case-method" aria-labelledby="method-title">
+      <div class="case-method__inner">
+        <header class="section-head">
+          <h2 id="method-title">The method</h2>
+          <p>Two surfaces, one history. The extension and the desktop app talk only on your computer, and only after they have recognized each other.</p>
+        </header>
+        <ol class="route" data-route aria-label="The path of a clip from the browser to the desktop">
+          <li class="hop" data-hop>
+            <div class="hop__card">
+              <h3>Extension</h3>
+              <p>Manifest V3 for Chrome, Edge and Firefox: popup, Tooltip and Quick Armory.</p>
+            </div>
+            <p class="wire" data-wire><span>native messaging</span></p>
+          </li>
+          <li class="hop" data-hop>
+            <div class="hop__card">
+              <h3>Native host</h3>
+              <p>A small executable that the browser launches and that authenticates with the app in both directions (HMAC&#8209;SHA&#8209;256). If the app is closed, changes wait in a mailbox.</p>
+            </div>
+            <p class="wire" data-wire><span>local pipe</span></p>
+          </li>
+          <li class="hop" data-hop>
+            <div class="hop__card">
+              <h3>Desktop app</h3>
+              <p>Electron on Windows: notification area, overlay in every app, profile storage.</p>
+            </div>
+          </li>
+        </ol>
+        <ul class="method-grid">
+          <li>
+            <h3>Pairing</h3>
+            <p>An 8-character code, valid for 5 minutes. Each side confirms the other's fingerprint, and identities sign with <strong>ECDSA P-256</strong>.</p>
+          </li>
+          <li>
+            <h3>Keys in transit</h3>
+            <p>Keys travel with ephemeral <strong>ECDH P-256</strong>, HKDF-SHA-256 and AES-256-GCM, bound to the profile, the pairing and the session.</p>
+          </li>
+          <li>
+            <h3>Encrypted profile</h3>
+            <p>On the desktop, if you choose it: <strong>AES-256-GCM</strong>, with a passphrase and a recovery key derived with PBKDF2-SHA-256 at 210,000 iterations. The key is protected by Windows DPAPI.</p>
+          </li>
+          <li>
+            <h3>Storage</h3>
+            <p>No database: immutable generations, a transaction journal and <strong>atomic writes</strong> (temporary file, fsync, rename).</p>
+          </li>
+          <li>
+            <h3>Search</h3>
+            <p>Exact string under four characters, then a persistent <strong>trigram index</strong> for fuzzy search as well. Thirty results per page, virtualized lists, full content loaded only when needed.</p>
+          </li>
+          <li>
+            <h3>Stack</h3>
+            <p>TypeScript, Vue 3, Quasar and Pinia for the popup and windows; Preact for Tooltip and Quick Armory; Electron for the desktop; Tesseract.js for OCR.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="proof" class="case-section" aria-labelledby="proof-title">
+      <header class="section-head">
+        <h2 id="proof-title">The proof</h2>
+        <p>A trick is rehearsed a hundred times before it's performed for anyone.</p>
+      </header>
+      <dl class="ledger">
+        <div><dt>Unit tests</dt><dd>About 2,000 with Vitest, across shared logic, security and integration.</dd></div>
+        <div><dt>End-to-end</dt><dd>26 Playwright test files on the extension and 13 on the desktop app.</dd></div>
+        <div><dt>Continuous integration</dt><dd>Every push runs the Vitest tests and checks the Chrome and Firefox builds.</dd></div>
+        <div><dt>Release</dt><dd>A tag produces the extension zips and the Windows installer, with SHA-256 checksums.</dd></div>
+        <div><dt>Code</dt><dd>TypeScript in strict mode and ESLint. Over 300 commits since December 28, 2025.</dd></div>
+      </dl>
+    </section>
+
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <header class="section-head section-head--center">
+        <h2 id="contact-title">Want to see it live?</h2>
+        <p>The code will be public soon, under the MIT license. Meanwhile I'm happy to show it to you: pick a card.</p>
+      </header>
+      <ul class="fan" data-fan>
+        <li>
+          <a class="fcard" href="mailto:lorenzo.cv@deblasiis.uk">
+            <span class="idx idx--tl suit-red" aria-hidden="true">E<svg><use href="#pip-heart"/></svg></span>
+            <svg class="fcard__icon" aria-hidden="true"><use href="#i-mail"/></svg>
+            <span class="fcard__name">Email</span>
+            <span class="fcard__detail">lorenzo.cv@deblasiis.uk</span>
+          </a>
+        </li>
+        <li>
+          <a class="fcard" href="https://www.linkedin.com/in/lorenzo-de-blasiis" rel="me noopener" target="_blank">
+            <span class="idx idx--tl" aria-hidden="true">L<svg><use href="#pip-spade"/></svg></span>
+            <svg class="fcard__icon" aria-hidden="true"><use href="#i-linkedin"/></svg>
+            <span class="fcard__name">LinkedIn</span>
+            <span class="fcard__detail">lorenzo-de-blasiis</span>
+          </a>
+        </li>
+        <li>
+          <a class="fcard" href="https://github.com/lodebla" rel="me noopener" target="_blank">
+            <span class="idx idx--tl" aria-hidden="true">G<svg><use href="#pip-club"/></svg></span>
+            <svg class="fcard__icon" aria-hidden="true"><use href="#i-github"/></svg>
+            <span class="fcard__name">GitHub</span>
+            <span class="fcard__detail">lodebla</span>
+          </a>
+        </li>
+      </ul>
+      <p class="case-return"><a class="case-back" href="index.html#repertoire"><svg aria-hidden="true"><use href="#i-back"/></svg>Back to the repertoire</a></p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© 2026 Lorenzo De Blasiis</p>
+    <p>No tricks in the code: HTML, CSS and a little GSAP.</p>
+  </footer>
+
+  <script src="../assets/vendor/gsap.min.js" defer></script>
+  <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="../assets/js/main.js?v=7" defer></script>
+  <script src="../assets/js/lang.js?v=2" defer></script>
+</body>
+</html>
