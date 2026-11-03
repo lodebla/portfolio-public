@@ -242,9 +242,9 @@
   }
 
   // 6. Deck scrollbar. Touch: a small deck sits bottom-right and fans out. Desktop: the same section
-  //    cards become a fixed vertical stack on the right edge in page order, the current section face up,
-  //    every other card covered. The face travels with the scroll: the current card slides over the next
-  //    one and both turn as a section is crossed; a covered card turns over and jumps when clicked.
+  //    cards are tucked behind the right edge where their sections begin, the current one face up; the
+  //    small deck is the scroll thumb, follows the scroll continuously and rides over them. A tucked
+  //    card is drawn out on hover (CSS) and jumps to its section when clicked.
   function deckbar(reduce) {
     const bar = document.querySelector('[data-deckbar]');
     if (!bar) return;
@@ -257,11 +257,17 @@
     const desktopQuery = window.matchMedia('(min-width: 861px) and (pointer: fine)');
     const dur = (s) => (reduce ? 0 : s);
     const rad = (deg) => (deg * Math.PI) / 180;
+    // Cards in flight between the rail and the thumb ride a layer that follows the thumb, above the rail.
+    const fx = document.createElement('div');
+    fx.className = 'deckbar__fx';
+    fx.setAttribute('aria-hidden', 'true');
+    bar.append(fx);
+    let swap = null;
 
-    let cards = [], targets = [], starts = [], ys = [];
-    let desktop = false, open = false, active = -1, geo = null;
-    let openTimer = 0, closeTimer = 0, openScroll = 0, jumpTarget = null, jumpTimer = 0;
-    let dragging = false, dragged = false, startY = 0, startScroll = 0;
+    let cards = [], targets = [], starts = [], ys = [], knots = { scroll: [0], y: [0] };
+    let desktop = false, open = false, active = -1, geo = null, fanTop = 0, thumbY = 0;
+    let openTimer = 0, closeTimer = 0, openScroll = 0;
+    let dragging = false, dragged = false, startY = 0, startThumb = 0;
 
     // The cards' fragment ids differ per language, so they are re-read after the switch rewrites them.
     const bind = () => {
@@ -285,17 +291,34 @@
         ys = ys.map((y) => y * k);
       }
       cards.forEach((c, i) => c.parentElement.style.setProperty('--y', `${Math.round(ys[i])}px`));
+      // The thumb runs piecewise between the cards: level with a card exactly when its section starts,
+      // at the bottom of the rail when the page ends.
+      const scroll = [0], y = [0];
+      starts.forEach((s, i) => {
+        const at = Math.min(max, Math.max(0, s));
+        if (at > scroll[scroll.length - 1]) { scroll.push(at); y.push(ys[i]); }
+        else y[y.length - 1] = Math.max(y[y.length - 1], ys[i]);
+      });
+      if (scroll[scroll.length - 1] < max) { scroll.push(max); y.push(span); }
+      knots = { scroll, y };
+      fanTop = fan.offsetTop + (cards[0].offsetHeight - thumb.offsetHeight) / 2;
+    };
+    // Linear between the knots, clamped at both ends; read either way round for scrolling and dragging.
+    const lerp = (xs, vs, x) => {
+      if (x <= xs[0]) return vs[0];
+      for (let i = 1; i < xs.length; i++) {
+        if (x <= xs[i]) return xs[i] === xs[i - 1] ? vs[i] : vs[i - 1] + ((vs[i] - vs[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
+      }
+      return vs[vs.length - 1];
     };
     bind();
 
-    // Exactly one card is face up: the current section's, lifted above the cards that follow it. The
-    // thumb keeps its own face for touch.
+    // Exactly one card is face up: the current section's. The thumb's top card carries the same suit.
     const commit = () => {
       if (active < 0) return;
       cards.forEach((c, j) => {
         if (j === active) { c.setAttribute('data-face', ''); c.setAttribute('aria-current', 'location'); }
         else { c.removeAttribute('data-face'); c.removeAttribute('aria-current'); }
-        c.parentElement.style.zIndex = j === active ? 40 : '';
       });
       facePip.setAttribute('href', `#pip-${cards[active].dataset.suit}`);
       face.classList.toggle('is-red', cards[active].classList.contains('dcard--red'));
@@ -352,53 +375,90 @@
       if (focusThumb) thumb.focus();
     };
 
-    // Move the face to another section. On desktop the outgoing card lifts and slides under the target
-    // card; the two turn in one move, then it goes back to its own place showing its back again.
+    // A loose card for the flights, sized like the thumb's top card; it shows its back when not face up.
+    const flyer = (card, faceUp) => {
+      const el = document.createElement('span');
+      el.className = `dfly${card.classList.contains('dcard--red') ? ' is-red' : ''}`;
+      el.innerHTML = `<span class="dfly__face"><svg><use href="#pip-${card.dataset.suit}"/></svg></span><span class="dfly__back"></span>`;
+      gsap.set(el, { rotationY: faceUp ? 0 : 180, transformPerspective: 400 });
+      return el;
+    };
+    // Where a rail card sits, in the thumb's own coordinates (the top card's centre is 22, 29).
+    const railPos = (card) => {
+      const r = card.getBoundingClientRect(), f = fx.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - (f.left + 22), y: r.top + r.height / 2 - (f.top + 29), scale: r.width / 30 };
+    };
+    // A swap still running when the next section is crossed ends at once, in its final state.
+    const finishSwap = () => {
+      if (!swap) return;
+      const s = swap;
+      swap = null;
+      s.tl.kill();
+      s.cleanup();
+    };
+
+    // Crossing a section, the section's card is drawn out of the rail onto the thumb, turning face up on
+    // the way; the old top card is covered by it and slips beneath the deck.
     const setActive = (i) => {
       if (i === active) return;
-      const first = active < 0, from = active;
+      finishSwap();
+      const from = active;
       active = i;
-      const li = from >= 0 ? cards[from]?.parentElement : null;
-      const targetLi = cards[i]?.parentElement;
-      if (first || !desktop || reduce || !li || !targetLi) { commit(); return; }
-      const dy = (ys[i] ?? 0) - (ys[from] ?? 0);
-      cards.forEach((c) => {
-        const l = c.parentElement;
-        gsap.killTweensOf(l);
-        if (l !== li) { l.style.transform = ''; l.style.zIndex = ''; }
-      });
-      const travel = Math.min(0.4, Math.max(0.2, Math.abs(dy) / 1100));
-      const turn = 0.06 + travel;
-      // Written straight onto the items: the traveling card must slide beneath the target card whichever
-      // way the deck is crossed.
-      targetLi.style.zIndex = '40';
-      li.style.zIndex = '30';
-      gsap.timeline()
-        .to(li, { x: -9, scale: 1.04, duration: 0.14, ease: 'power2.out', overwrite: true })
-        .to(li, { y: dy, duration: travel, ease: 'power2.inOut' }, 0.06)
-        .add(commit, turn)
-        // Under the new face card it slides home as a covered card, never over the card it just turned.
-        .add(() => { li.style.zIndex = '12'; }, turn)
-        .to(li, { y: 0, x: 0, scale: 1, duration: 0.38, ease: 'power2.out' }, turn + 0.1)
-        .add(() => { li.style.transform = ''; li.style.zIndex = ''; });
+      if (from < 0 || reduce) { commit(); return; }
+      // Touch: the small deck's top card just turns over to the new suit.
+      if (!desktop) {
+        gsap.timeline()
+          .to(face, { scaleX: 0, duration: 0.12, ease: 'power1.in', overwrite: true })
+          .call(commit)
+          .to(face, { scaleX: 1, duration: 0.18, ease: 'power1.out' });
+        return;
+      }
+      const card = cards[i];
+      const p = railPos(card);
+      const fly = flyer(card, false);
+      const old = flyer(cards[from], true);
+      fx.append(fly);
+      thumb.prepend(old);
+      card.style.visibility = 'hidden';
+      face.style.opacity = '0';
+      commit();
+      const tl = gsap.timeline({ onComplete: finishSwap });
+      swap = {
+        tl,
+        cleanup: () => {
+          fly.remove(); old.remove();
+          card.style.visibility = ''; card.style.opacity = ''; face.style.opacity = '';
+        },
+      };
+      // One unbroken move: x, size and the turn ease in and out over the whole flight while y bows into a
+      // shallow 8px arc, so nothing stops halfway.
+      const D = 0.56;
+      tl.fromTo(fly, { x: p.x, scale: p.scale }, { x: 0, scale: 1, rotationY: 0, duration: D, ease: 'power2.inOut' }, 0)
+        .fromTo(fly, { y: p.y }, { y: p.y / 2 - 8, duration: D / 2, ease: 'sine.out' }, 0)
+        .to(fly, { y: 0, duration: D / 2, ease: 'sine.in' }, D / 2)
+        // The section card comes back into the rail, face up, as its double leaves the spot.
+        .add(() => { card.style.visibility = ''; }, D * 0.45)
+        .fromTo(card, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out', immediateRender: false }, D * 0.45)
+        // The old top card stays put until it is covered, then slips beneath the deck.
+        .set(old, { zIndex: 0 }, D - 0.08)
+        .to(old, { x: 3, y: 3, autoAlpha: 0, duration: 0.2, ease: 'power1.out' }, D - 0.08);
+      gsap.set(old, { zIndex: 1 });
     };
 
     let ticking = false;
     const update = () => {
       ticking = false;
-      // A click starts a smooth jump: hold the face on the clicked card until the page lands, so the
-      // sections crossed on the way cannot turn the deck back and forth.
-      if (jumpTarget !== null) {
-        if (Math.abs(window.scrollY - jumpTarget) <= 6) jumpTarget = null;
-        else return;
-      }
-      // Active section: on desktop the last card the reader has reached, read from the same offsets the
+      // Active section: on desktop the last card the thumb has reached, read from the same offsets the
       // cards were placed with, so the face always agrees with where the cards sit; on touch, the
       // section past 40% of the screen.
       let next = 0;
       if (desktop && starts.length) {
+        thumbY = lerp(knots.scroll, knots.y, window.scrollY);
+        thumb.style.transform = fx.style.transform = `translate3d(0, ${fanTop + thumbY}px, 0)`;
+        // A last section too short to reach the top is current once the page ends.
+        const max = root.scrollHeight - window.innerHeight;
         const reached = window.scrollY + 80;
-        starts.forEach((s, i) => { if (s <= reached) next = i; });
+        starts.forEach((s, i) => { if (Math.min(s, max) <= reached) next = i; });
       } else {
         const line = window.innerHeight * 0.4;
         targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line) next = i; });
@@ -410,20 +470,19 @@
 
     const applyMode = () => {
       closeFan(false);
-      jumpTarget = null;
-      clearTimeout(jumpTimer);
       desktop = desktopQuery.matches;
       root.classList.toggle('deckbar-on', desktop);
       // The touch fan and the desktop rail are the same cards: drop the fan's inline geometry when the
-      // rail takes over, and the rail's CSS transform when the fan does.
+      // rail takes over.
       cards.forEach((c) => {
-        const li = c.parentElement;
-        gsap.killTweensOf([c, li]);
+        gsap.killTweensOf(c);
         gsap.set(c, { clearProps: 'all' });
-        li.style.transform = '';
-        li.style.zIndex = '';
       });
-      thumb.style.transform = '';
+      finishSwap();
+      thumb.style.transform = fx.style.transform = '';
+      // On the rail the thumb is a pointer-only scroll handle; the cards are the keyboard's way in.
+      thumb.tabIndex = desktop ? -1 : 0;
+      if (desktop) thumb.setAttribute('aria-hidden', 'true'); else thumb.removeAttribute('aria-hidden');
       active = -1;
       place();
       update();
@@ -441,37 +500,35 @@
       closeTimer = setTimeout(() => closeFan(false), 260);
     });
 
-    // Touch: a tap on the thumb toggles the fan.
+    // Touch: a tap on the thumb toggles the fan. Desktop: the thumb is only dragged.
     thumb.addEventListener('click', (e) => {
-      if (dragged) return;
+      if (dragged || desktop) return;
       if (open) closeFan(false); else openFan(e.detail === 0);
     });
 
-    // Desktop: dragging the stack scrubs the page, like a scrollbar thumb.
-    fan.addEventListener('pointerdown', (e) => {
+    // Desktop: dragging the thumb scrubs the page along the same knots it follows.
+    thumb.addEventListener('pointerdown', (e) => {
       if (!desktop || e.button !== 0) return;
-      dragging = true; dragged = false; startY = e.clientY; startScroll = window.scrollY;
-      fan.setPointerCapture(e.pointerId);
+      dragging = true; dragged = false; startY = e.clientY; startThumb = thumbY;
+      thumb.setPointerCapture(e.pointerId);
     });
-    fan.addEventListener('pointermove', (e) => {
+    thumb.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dy = e.clientY - startY;
       if (!dragged && Math.abs(dy) < 4) return;
       dragged = true;
-      const max = root.scrollHeight - window.innerHeight;
-      const ratio = max / Math.max(1, fan.offsetHeight);
-      window.scrollTo({ top: startScroll + dy * ratio, behavior: 'instant' });
+      window.scrollTo({ top: lerp(knots.y, knots.scroll, startThumb + dy), behavior: 'instant' });
     });
     const endDrag = (e) => {
       if (!dragging) return;
       dragging = false;
       // The click that may follow a drag is swallowed above; clear the flag once it has had its chance.
       if (dragged) setTimeout(() => { dragged = false; }, 0);
-      if (fan.hasPointerCapture(e.pointerId)) fan.releasePointerCapture(e.pointerId);
+      if (thumb.hasPointerCapture(e.pointerId)) thumb.releasePointerCapture(e.pointerId);
     };
-    fan.addEventListener('pointerup', endDrag);
-    fan.addEventListener('pointercancel', endDrag);
-    fan.addEventListener('dragstart', (e) => e.preventDefault());
+    thumb.addEventListener('pointerup', endDrag);
+    thumb.addEventListener('pointercancel', endDrag);
+    thumb.addEventListener('dragstart', (e) => e.preventDefault());
 
     cards.forEach((c, i) => {
       const out = () => { if (open) gsap.to(c, { ...fanned(i, 24), duration: dur(0.25), ease: 'power3.out' }); };
@@ -480,30 +537,16 @@
       c.addEventListener('pointerleave', () => { if (!desktop) back(); });
       c.addEventListener('focus', () => { if (!desktop) out(); });
       c.addEventListener('blur', () => { if (!desktop) back(); });
-      // A drag ends in a click we never asked for. Otherwise the card turns over at once and the link's
-      // own jump takes the reader to its section.
-      c.addEventListener('click', (e) => {
-        if (dragged) { e.preventDefault(); return; }
-        if (desktop) {
-          setActive(i);
-          // The link's own smooth jump follows; hold the scroll-driven turns until it lands.
-          const sec = targets[i];
-          jumpTarget = sec ? sec.getBoundingClientRect().top + window.scrollY - 80 : null;
-          clearTimeout(jumpTimer);
-          jumpTimer = setTimeout(() => { jumpTarget = null; schedule(); }, 2500);
-        } else if (open) closeFan(false);
-      });
+      // The link's own jump takes the reader to its section; the touch fan closes behind it.
+      c.addEventListener('click', () => { if (!desktop && open) closeFan(false); });
     });
     scrim.addEventListener('click', () => closeFan(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) closeFan(true); });
     bar.addEventListener('focusout', (e) => { if (open && !bar.contains(e.relatedTarget)) closeFan(false); });
 
     window.addEventListener('scroll', schedule, { passive: true });
-    // Any deliberate scroll cancels a click's jump hold.
-    for (const ev of ['wheel', 'touchstart']) window.addEventListener(ev, () => { jumpTarget = null; }, { passive: true });
-    window.addEventListener('keydown', () => { jumpTarget = null; });
     window.addEventListener('resize', () => { closeFan(false); place(); schedule(); });
-    window.addEventListener('load', place);
+    window.addEventListener('load', () => { place(); schedule(); });
     ScrollTrigger.addEventListener('refresh', () => { place(); schedule(); });
     desktopQuery.addEventListener('change', applyMode);
     // The language switch rewrites the sections' ids and hrefs, so the cards are read again and re-faced.

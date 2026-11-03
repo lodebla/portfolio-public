@@ -664,7 +664,7 @@ html.deckbar-on .deckbar__scrim { display: none; }
   width: 52px; height: 66px; padding: 0; border: 0; background: none;
   cursor: pointer; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
-html.deckbar-on .deckbar__thumb { top: 0; bottom: auto; right: 4px; width: 44px; height: 58px; cursor: grab; }
+html.deckbar-on .deckbar__thumb { top: 0; bottom: auto; right: 0; z-index: 3; width: 44px; height: 58px; cursor: grab; will-change: transform; }
 html.deckbar-on .deckbar__thumb:active { cursor: grabbing; }
 .deckbar__thumb:focus-visible { outline: 2px solid var(--deck-ink); outline-offset: 2px; border-radius: 4px; }
 
@@ -707,26 +707,35 @@ html.deckbar-on .mini { left: 7px; width: 30px; height: 42px; }
 .dcard[aria-current] .dcard__text { text-decoration: underline; text-decoration-color: var(--pip); text-decoration-thickness: 1.5px; text-underline-offset: .3em; }
 .dcard:focus-visible { outline: 2px solid var(--deck-ink); outline-offset: 3px; }
 
-/* Desktop: no line, just the section cards floating on the right edge where their sections sit, so the
-   gaps spell out how long each section is. The face-up card is the cursor: crossing a section slides it
-   under the next card, both turn, and the new card comes up while the old one goes back to its place. */
+/* Desktop: the section cards are tucked behind the right edge where their sections begin, so the gaps
+   spell out how long each section is; only a strip of each shows, the current one face up. The small
+   deck is the scroll thumb: it follows the scroll continuously and rides over the tucked cards.
+   Hovering a card draws it out above the thumb and turns it over; a click jumps to its section. */
 html.deckbar-on .deckbar__fan {
-  --w: 46px; --h: 62px;
-  position: absolute; right: 6px; top: 6rem; bottom: 2rem;
+  --w: 46px; --h: 62px; --peek: 18px;
+  position: absolute; right: 0; top: 6rem; bottom: 2rem; z-index: 2;
   width: var(--w); height: auto;
   perspective: 900px; pointer-events: none;
 }
+/* A card drawn out by hover or focus must clear the thumb to be read and clicked. */
+html.deckbar-on .deckbar__fan:has(li:hover, .dcard:focus-visible) { z-index: 4; }
 html.deckbar-on .deckbar__fan li {
   position: absolute; right: 0; top: var(--y, 0px);
-  z-index: 10; pointer-events: auto; will-change: transform;
+  z-index: 10; pointer-events: auto;
+  translate: calc(var(--w) - var(--peek)) 0;
+  transition: translate .35s var(--ease-out);
 }
+/* Pointing at the rail lets every strip out a little, so the cards read as something to pull. */
+html.deckbar-on .deckbar__fan:has(li:hover) li { translate: calc(var(--w) - var(--peek) - 6px) 0; }
+/* Drawn out flush with the edge, so the pointer that drew it is still on it. */
+html.deckbar-on .deckbar__fan li:is(:hover, :has(.dcard:focus-visible)) { z-index: 20; translate: 0 0; }
 html.deckbar-on .dcard {
   position: relative; left: auto; top: auto; display: block;
   width: var(--w); height: var(--h); visibility: visible;
   background: none; box-shadow: none; border-radius: 4px;
   transform-origin: 50% 50%; transform-style: preserve-3d;
   transform: rotateY(180deg);
-  transition: transform .45s var(--ease-out), translate .3s var(--ease-out);
+  transition: transform .45s var(--ease-out);
 }
 /* The back is drawn by the card's own ::before, pre-turned so the covered face reads as stock. */
 html.deckbar-on .dcard::before {
@@ -741,18 +750,37 @@ html.deckbar-on .dcard__label {
   background: var(--card-raised); border-radius: 4px; box-shadow: var(--shadow-mini);
   backface-visibility: hidden;
 }
-html.deckbar-on .dcard__label svg { width: 16px; height: 16px; }
-/* The section name stays for screen readers and for the touch fan; on the rail the card carries the suit alone. */
+/* A tucked strip is too narrow for the pip; the thumb already shows the current suit. */
+html.deckbar-on .dcard__label svg { width: 16px; height: 16px; opacity: 0; transition: opacity .2s var(--ease-out); }
+html.deckbar-on .dcard:is(:hover, :focus-visible) .dcard__label svg { opacity: 1; }
+/* The section name rides beside the drawn card; hidden, it is still read by screen readers. */
 html.deckbar-on .dcard__text {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute; right: calc(100% + 8px); top: 50%; translate: 4px -50%;
+  padding: .35rem .6rem; border-radius: 4px;
+  background: var(--card-raised); box-shadow: var(--shadow-mini);
+  font-size: .9375rem; opacity: 0;
+  transition: opacity .2s var(--ease-out), translate .3s var(--ease-out);
 }
-html.deckbar-on .dcard[data-face] { transform: rotateY(0deg); translate: -5px 0; }
-html.deckbar-on .dcard[data-face] .dcard__label { box-shadow: var(--shadow-lift); }
-html.deckbar-on .deckbar__thumb { display: none; }
+html.deckbar-on .dcard[aria-current] .dcard__text { text-decoration: none; }
+html.deckbar-on .dcard:is(:hover, :focus-visible) .dcard__text { opacity: 1; translate: 0 -50%; }
+html.deckbar-on .dcard:is([data-face], :hover, :focus-visible) { transform: rotateY(0deg); }
+html.deckbar-on .dcard:is(:hover, :focus-visible) .dcard__label { box-shadow: var(--shadow-lift); }
+/* Cards in flight when the thumb and a section card trade places: a layer that rides with the thumb,
+   above the rail, holding loose cards the size of the thumb's top card. */
+.deckbar__fx { display: none; }
+html.deckbar-on .deckbar__fx {
+  display: block; position: absolute; right: 0; top: 0; z-index: 5;
+  width: 44px; height: 58px; pointer-events: none;
+}
+.dfly { position: absolute; left: 7px; top: 8px; width: 30px; height: 42px; transform-style: preserve-3d; pointer-events: none; }
+.dfly__face, .dfly__back { position: absolute; inset: 0; border-radius: 4px; box-shadow: var(--shadow-mini); backface-visibility: hidden; }
+.dfly__face { display: grid; place-items: center; background: var(--card-raised); color: var(--ink); }
+.dfly.is-red .dfly__face { color: var(--pip); }
+.dfly__face svg { width: 42%; height: 42%; }
+.dfly__back { background: var(--lattice) center / 11px 11px, var(--back-deep); border: 2px solid var(--card); transform: rotateY(180deg); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mini, .theme-toggle svg, html.deckbar-on .dcard { transition: none; }
+  .mini, .theme-toggle svg, html.deckbar-on .dcard, html.deckbar-on .deckbar__fan li, html.deckbar-on .dcard__text { transition: none; }
 }
 
 /* ---------- Responsive ---------- */
