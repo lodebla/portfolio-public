@@ -4,34 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lorenzo De Blasiis · Full-stack developer</title>
-  <meta name="description" content="Portfolio di Lorenzo De Blasiis, full-stack developer in Nethical. Vitaever, Clipboar, devbox: tre progetti, con il metodo svelato.">
+  <meta name="description" content="Portfolio di Lorenzo De Blasiis, full-stack developer in Nethical. Vitaever, Clipboar, devbox: tre progetti, da cosa fanno a come sono fatti.">
   <meta property="og:title" content="Lorenzo De Blasiis · Full-stack developer">
-  <meta property="og:description" content="Tre progetti, con il metodo svelato.">
+  <meta property="og:description" content="Tre progetti, da cosa fanno a come sono fatti.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#f4f6fa">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bodoni-moda-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/style.css?v=12">
+  <link rel="stylesheet" href="assets/css/style.css?v=13">
   <script>
-    // Theme and deck back before first paint: the saved choices (keys shared with main.js), else the system's.
+    // Theme and pattern before first paint: the saved choices (keys shared with main.js), else the system's.
     (function (d) {
       var t, b;
       d.classList.add('js');
-      try { t = localStorage.getItem('ldb-theme'); b = localStorage.getItem('ldb-deck-back'); } catch (e) {}
+      try { t = localStorage.getItem('ldb-theme'); b = localStorage.getItem('ldb-motif'); } catch (e) {}
       if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       d.dataset.theme = t;
-      d.dataset.back = /^(rosa|cerchio|napoletana|zanne|polvere)$/.test(b) ? b : 'graffa';
+      d.dataset.motif = /^(punti|cerchi|righe|scacchi|grana)$/.test(b) ? b : 'griglia';
       document.querySelector('meta[name="theme-color"]').content = getComputedStyle(d).getPropertyValue('--paper').trim();
     })(document.documentElement);
   </script>
 </head>
 <body>
   <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="pip-spade" viewBox="0 0 100 100"><path d="M50 4C34 26 6 42 6 62c0 15 15 25 30 19 5-2 9-6 11-11-1 11-5 19-13 26h32c-8-7-12-15-13-26 2 5 6 9 11 11 15 6 30-4 30-19C94 42 66 26 50 4Z"/></symbol>
-    <symbol id="pip-heart" viewBox="0 0 100 100"><path d="M50 93C35 76 5 59 5 33 5 17 17 7 30 7c10 0 17 6 20 14 3-8 10-14 20-14 13 0 25 10 25 26 0 26-30 43-45 60Z"/></symbol>
-    <symbol id="pip-diamond" viewBox="0 0 100 100"><path d="M50 3Q68 30 88 50 68 70 50 97 32 70 12 50 32 30 50 3Z"/></symbol>
-    <symbol id="pip-club" viewBox="0 0 100 100"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="58" r="20"/><circle cx="73" cy="58" r="20"/><path d="M46 52c0 20-4 32-12 43h32c-8-11-12-23-12-43Z"/></symbol>
+    <symbol id="mark-circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/></symbol>
+    <symbol id="mark-square" viewBox="0 0 100 100"><path d="M13 13h74v74H13Z"/></symbol>
+    <symbol id="mark-rhombus" viewBox="0 0 100 100"><path d="M50 4 94 50 50 96 6 50Z"/></symbol>
+    <symbol id="mark-triangle" viewBox="0 0 100 100"><path d="M50 9 95 89H5Z"/></symbol>
     <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
     <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3 5.5h18v13H3z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="m3.5 6 8.5 7 8.5-7"/></symbol>
@@ -40,24 +40,24 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
   </svg>
 
-  <a class="skip" href="#repertorio">Salta al repertorio</a>
+  <a class="skip" href="#progetti">Salta ai progetti</a>
 
   <header class="nav" data-nav>
     <a class="nav__mark" href="#top" aria-label="Lorenzo De Blasiis, torna all'inizio">
-      <svg aria-hidden="true"><use href="#pip-spade"/></svg>
+      <svg aria-hidden="true"><use href="#mark-circle"/></svg>
       <span>L. De Blasiis</span>
     </a>
     <nav aria-label="Sezioni">
       <ul class="nav__links">
-        <li><a href="#repertorio">Repertorio</a></li>
-        <li><a href="#mago">Chi sono</a></li>
+        <li><a href="#progetti">Progetti</a></li>
+        <li><a href="#chi-sono">Chi sono</a></li>
         <li><a href="#contatti">Contatti</a></li>
       </ul>
     </nav>
     <a class="nav__lang" href="en/index.html" hreflang="en" lang="en" data-lang-switch>EN<span class="visually-hidden"> – English version</span></a>
     <div class="deckmenu" data-deckmenu>
       <button class="theme-toggle" type="button" aria-expanded="false" aria-controls="deckmenu" data-deckmenu-toggle>
-        <span class="visually-hidden">Tema e dorso del mazzo</span>
+        <span class="visually-hidden">Tema e motivo</span>
         <svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
         <svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
       </button>
@@ -70,35 +70,35 @@
           </div>
         </fieldset>
         <fieldset class="deckmenu__group">
-          <legend class="deckmenu__legend">Dorso del mazzo</legend>
+          <legend class="deckmenu__legend">Motivo</legend>
           <div class="deckmenu__backs">
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="graffa" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Graffa</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="rosa" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Rosetta</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="cerchio" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Cerchio</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="napoletana" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Napoletana</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="zanne" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Zanne</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="polvere" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Polvere</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="griglia" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Griglia</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="punti" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Punti</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="cerchi" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Cerchi</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="righe" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Righe</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="scacchi" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Scacchi</span></label>
+            <label class="opt"><input type="radio" name="ldb-motif" value="grana" data-motif-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__field"></span></span><span class="visually-hidden">Grana</span></label>
           </div>
         </fieldset>
       </div>
     </div>
   </header>
 
-  <nav class="deckbar" data-deckbar aria-label="Mazzo delle sezioni">
+  <nav class="deckbar" data-deckbar aria-label="Indice delle sezioni">
     <div class="deckbar__scrim" data-deckbar-scrim></div>
     <button class="deckbar__thumb" type="button" aria-expanded="false" aria-controls="deckbar-fan">
       <span class="visually-hidden">Sezioni della pagina</span>
       <span class="mini mini--back" aria-hidden="true"></span>
       <span class="mini mini--back" aria-hidden="true"></span>
-      <span class="mini mini--face" aria-hidden="true"><svg><use href="#pip-spade"/></svg></span>
+      <span class="mini mini--face" aria-hidden="true"><svg><use href="#mark-circle"/></svg></span>
     </button>
     <ol class="deckbar__fan" id="deckbar-fan">
-      <li><a class="dcard" href="#top" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Inizio</span></span></a></li>
-      <li><a class="dcard dcard--red" href="#vitaever" data-suit="heart"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-heart"/></svg><span class="dcard__text">Vitaever</span></span></a></li>
-      <li><a class="dcard" href="#clipboar" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Clipboar</span></span></a></li>
-      <li><a class="dcard" href="#devbox" data-suit="club"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-club"/></svg><span class="dcard__text">devbox</span></span></a></li>
-      <li><a class="dcard dcard--red" href="#mago" data-suit="diamond"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-diamond"/></svg><span class="dcard__text">Chi sono</span></span></a></li>
-      <li><a class="dcard dcard--red" href="#contatti" data-suit="heart"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-heart"/></svg><span class="dcard__text">Contatti</span></span></a></li>
+      <li><a class="dcard" href="#top" data-mark="circle"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-circle"/></svg><span class="dcard__text">Inizio</span></span></a></li>
+      <li><a class="dcard dcard--red" href="#vitaever" data-mark="square"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-square"/></svg><span class="dcard__text">Vitaever</span></span></a></li>
+      <li><a class="dcard" href="#clipboar" data-mark="circle"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-circle"/></svg><span class="dcard__text">Clipboar</span></span></a></li>
+      <li><a class="dcard" href="#devbox" data-mark="triangle"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-triangle"/></svg><span class="dcard__text">devbox</span></span></a></li>
+      <li><a class="dcard dcard--red" href="#chi-sono" data-mark="rhombus"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-rhombus"/></svg><span class="dcard__text">Chi sono</span></span></a></li>
+      <li><a class="dcard dcard--red" href="#contatti" data-mark="square"><span class="dcard__label"><svg aria-hidden="true"><use href="#mark-square"/></svg><span class="dcard__text">Contatti</span></span></a></li>
     </ol>
   </nav>
 
@@ -109,52 +109,51 @@
         <div class="hero__text">
           <h1 id="hero-title" class="hero__name">Lorenzo<br>De Blasiis</h1>
           <p class="hero__role">Full-stack developer in <strong>Nethical s.r.l.</strong></p>
-          <p class="hero__lede">Costruisco strumenti che, a chi li usa, sembrano magia. Qui trovi il repertorio, ogni trucco con il suo metodo svelato.</p>
+          <p class="hero__lede">Costruisco software che, a chi lo usa, sembra semplice. Qui trovi tre progetti: prima cosa fanno, poi come sono fatti.</p>
           <div class="hero__actions">
-            <a class="btn btn--primary" href="#repertorio">Guarda il repertorio <svg aria-hidden="true"><use href="#i-down"/></svg></a>
+            <a class="btn btn--primary" href="#progetti">Guarda i progetti <svg aria-hidden="true"><use href="#i-down"/></svg></a>
             <a class="btn btn--ghost" href="https://github.com/lodebla" rel="me noopener" target="_blank"><svg aria-hidden="true"><use href="#i-github"/></svg> GitHub</a>
           </div>
         </div>
 
         <div class="hero__table" data-table>
           <div class="hand" data-hand>
-            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div></div>
-            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div></div>
+            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div></div>
+            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div></div>
             <div class="slot slot--chosen" data-slot>
               <div class="pcard-shadow" data-shadow aria-hidden="true"></div>
               <div class="pcard" data-flip>
                 <div class="pcard__side pcard__back back" aria-hidden="true">
-                  <div class="back__lattice"><span class="back__mono">LDB</span></div>
+                  <div class="back__field"><span class="back__mark">LDB</span></div>
                 </div>
                 <div class="pcard__side pcard__face">
-                  <span class="idx idx--tl" aria-hidden="true">L<svg><use href="#pip-spade"/></svg></span>
-                  <span class="idx idx--br" aria-hidden="true">L<svg><use href="#pip-spade"/></svg></span>
-                  <svg class="pcard__ace" aria-hidden="true"><use href="#pip-spade"/></svg>
+                  <span class="idx idx--tl" aria-hidden="true">LDB<svg><use href="#mark-circle"/></svg></span>
+                  <svg class="pcard__ace" aria-hidden="true"><use href="#mark-circle"/></svg>
                   <p class="pcard__caption"><em>Full-stack developer</em><br>Nethical s.r.l.</p>
                 </div>
               </div>
             </div>
-            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div></div>
-            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div></div>
+            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div></div>
+            <div class="slot" data-slot><div class="back decoy" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div></div>
           </div>
-          <p class="hero__hint" aria-hidden="true">Scorri per scoprire la carta</p>
+          <p class="hero__hint" aria-hidden="true">Scorri</p>
         </div>
       </div>
     </section>
 
-    <section id="repertorio" class="repertoire" aria-labelledby="rep-title">
+    <section id="progetti" class="repertoire" aria-labelledby="rep-title">
       <header class="section-head">
-        <h2 id="rep-title">Il repertorio</h2>
-        <p>Ogni progetto è un trucco in due tempi. Prima l'effetto, quello che vede chi lo usa. Poi, scorrendo, il metodo: come funziona davvero.</p>
+        <h2 id="rep-title">Progetti</h2>
+        <p>Ogni progetto in due tempi. Prima cosa fa, come lo vede chi lo usa. Poi, scorrendo, come è fatto davvero.</p>
       </header>
 
       <article class="trick" id="vitaever" data-trick aria-labelledby="t-vita">
         <div class="trick__effect">
           <div class="face">
-            <span class="idx idx--tl suit-red" aria-hidden="true">V<svg><use href="#pip-heart"/></svg></span>
+            <span class="idx idx--tl mark-red" aria-hidden="true">01<svg><use href="#mark-square"/></svg></span>
             <h3 id="t-vita" class="trick__title">Vitaever</h3>
             <p class="trick__tag">L'assistenza domiciliare, in ordine</p>
-            <h4 class="trick__label">L'effetto</h4>
+            <h4 class="trick__label">Cosa fa</h4>
             <p class="trick__copy">Cooperative ed enti organizzano assistiti, operatori, piani di assistenza e prestazioni in un'unica piattaforma cloud. In Campania le prestazioni arrivano alla Regione senza doppie immissioni.</p>
             <figure class="demo demo--flow" aria-label="Illustrazione: il percorso di una prestazione">
               <ol class="flow">
@@ -167,7 +166,7 @@
           </div>
         </div>
         <div class="trick__method" data-curtain>
-          <h4 class="trick__label">Il metodo</h4>
+          <h4 class="trick__label">Come è fatto</h4>
           <ul class="method">
             <li>Ho sviluppato l'integrazione con <strong>AnDiamo 2.0</strong>, il sistema informativo della Regione Campania per l'assistenza domiciliare integrata: gestisce i flussi richiesti dalla Regione e l'invio delle prestazioni.</li>
             <li>Ho lavorato all'integrazione di strumenti di <strong>intelligenza artificiale</strong> nella piattaforma.</li>
@@ -185,10 +184,10 @@
       <article class="trick trick--flip" id="clipboar" data-trick aria-labelledby="t-clip">
         <div class="trick__effect">
           <div class="face">
-            <span class="idx idx--tl" aria-hidden="true">C<svg><use href="#pip-spade"/></svg></span>
+            <span class="idx idx--tl" aria-hidden="true">02<svg><use href="#mark-circle"/></svg></span>
             <h3 id="t-clip" class="trick__title">Clipboar</h3>
             <p class="trick__tag">Il clipboard che ricorda</p>
-            <h4 class="trick__label">L'effetto</h4>
+            <h4 class="trick__label">Cosa fa</h4>
             <p class="trick__copy">Copi qualcosa nel browser o su Windows, e lo ritrovi esattamente dove ti serve: una scorciatoia, un tocco, incollato.</p>
             <figure class="demo" aria-label="Illustrazione: cronologia degli appunti">
               <ol class="demo__list">
@@ -202,7 +201,7 @@
           </div>
         </div>
         <div class="trick__method" data-curtain>
-          <h4 class="trick__label">Il metodo</h4>
+          <h4 class="trick__label">Come è fatto</h4>
           <ul class="method">
             <li>Due superfici, una cronologia: estensione <strong>Manifest V3</strong> per Chrome e Firefox, e app desktop <strong>Electron</strong> per Windows.</li>
             <li>Sincronizzazione locale autenticata tra browser e desktop tramite <strong>native messaging</strong>, con abbinamento dei dispositivi e passaggio cifrato delle chiavi.</li>
@@ -214,7 +213,7 @@
           <dl class="facts">
             <div><dt>Stack</dt><dd>TypeScript, Vue 3, Quasar, Preact, Pinia, Electron</dd></div>
             <div><dt>Stato</dt><dd>Oltre 300 commit. Presto open source.</dd></div>
-            <div><dt>Dettagli</dt><dd><a href="clipboar.html">Il trucco completo</a></dd></div>
+            <div><dt>Dettagli</dt><dd><a href="clipboar.html">La pagina del progetto</a></dd></div>
           </dl>
         </div>
       </article>
@@ -222,10 +221,10 @@
       <article class="trick" id="devbox" data-trick aria-labelledby="t-devbox">
         <div class="trick__effect">
           <div class="face">
-            <span class="idx idx--tl" aria-hidden="true">D<svg><use href="#pip-club"/></svg></span>
+            <span class="idx idx--tl" aria-hidden="true">03<svg><use href="#mark-triangle"/></svg></span>
             <h3 id="t-devbox" class="trick__title">devbox</h3>
             <p class="trick__tag">La scrivania che ti segue</p>
-            <h4 class="trick__label">L'effetto</h4>
+            <h4 class="trick__label">Cosa fa</h4>
             <p class="trick__copy">Dal PC o dal telefono apri un terminale e ritrovi tutto dove l'avevi lasciato: sessioni, agenti di coding e un browser condiviso, sempre accesi.</p>
             <figure class="demo demo--term" aria-label="Illustrazione: sessione di terminale">
               <pre><code><span data-step>$ ssh devbox -p 2222</span>
@@ -236,7 +235,7 @@
           </div>
         </div>
         <div class="trick__method" data-curtain>
-          <h4 class="trick__label">Il metodo</h4>
+          <h4 class="trick__label">Come è fatto</h4>
           <ul class="method">
             <li>Una workstation persistente in container su ZimaOS: <strong>SSH</strong> e <strong>tmux</strong>, sessioni che sopravvivono alla chiusura del portatile.</li>
             <li>Chromium su Xvfb collegato agli agenti tramite <strong>Chrome DevTools MCP</strong>; la porta di debug resta solo su loopback, mai pubblicata.</li>
@@ -251,10 +250,10 @@
       </article>
     </section>
 
-    <section id="mago" class="about" aria-labelledby="about-title">
+    <section id="chi-sono" class="about" aria-labelledby="about-title">
       <div class="about__table" data-pin>
         <div class="about__inner">
-          <h2 id="about-title">Dietro il tavolo</h2>
+          <h2 id="about-title">Chi sono</h2>
           <div class="about__prose">
             <p>Sono full-stack developer in Nethical s.r.l., dove lavoro a Vitaever, la piattaforma cloud per l'assistenza domiciliare. Mi piace seguire un'idea per intero: dall'interfaccia che una persona tocca, fino al server, ai dati e ai test che la tengono in piedi. Oltre al web, sviluppo app mobile per iOS e Android e uso AWS per il cloud.</p>
             <p>Nel tempo libero costruisco gli strumenti che uso ogni giorno. Clipboar è il più grande, e presto il suo codice sarà pubblico.</p>
@@ -262,105 +261,105 @@
         </div>
 
         <div class="deck" data-deck aria-labelledby="deck-title">
-          <h3 id="deck-title" class="deck__title">Le carte che gioco</h3>
+          <h3 id="deck-title" class="deck__title">Con cosa lavoro</h3>
           <ul class="spread">
             <li class="tcard tcard--red" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">SQL</span><svg><use href="#pip-diamond"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">01</span><svg><use href="#mark-rhombus"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#mysql"/></svg>
                   <span class="tcard__name">MySQL</span>
                   <span class="tcard__cat">Database</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">PHP</span><svg><use href="#pip-spade"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">02</span><svg><use href="#mark-circle"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#php"/></svg>
                   <span class="tcard__name">PHP</span>
                   <span class="tcard__cat">Backend</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard tcard--red" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">TS</span><svg><use href="#pip-heart"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">03</span><svg><use href="#mark-square"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#typescript"/></svg>
                   <span class="tcard__name">TypeScript</span>
                   <span class="tcard__cat">Linguaggio</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">V</span><svg><use href="#pip-club"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">04</span><svg><use href="#mark-triangle"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#vuedotjs"/></svg>
                   <span class="tcard__name">Vue</span>
                   <span class="tcard__cat">Interfacce</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard tcard--red" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">Q</span><svg><use href="#pip-diamond"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">05</span><svg><use href="#mark-rhombus"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#quasar"/></svg>
                   <span class="tcard__name">Quasar</span>
                   <span class="tcard__cat">UI su Vue</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">Py</span><svg><use href="#pip-spade"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">06</span><svg><use href="#mark-circle"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#python"/></svg>
                   <span class="tcard__name">Python</span>
                   <span class="tcard__cat">Automazione</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard tcard--red" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">N</span><svg><use href="#pip-heart"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">07</span><svg><use href="#mark-square"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#nodedotjs"/></svg>
                   <span class="tcard__name">Node.js</span>
                   <span class="tcard__cat">Runtime</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">AWS</span><svg><use href="#pip-club"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">08</span><svg><use href="#mark-triangle"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#cloud"/></svg>
                   <span class="tcard__name">AWS</span>
                   <span class="tcard__cat">Cloud</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
             <li class="tcard tcard--red" data-card>
               <div class="tcard__inner">
                 <div class="tcard__face">
-                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">App</span><svg><use href="#pip-diamond"/></svg></span>
+                  <span class="idx idx--tl" aria-hidden="true"><span class="idx__rank">09</span><svg><use href="#mark-rhombus"/></svg></span>
                   <svg class="tcard__logo" aria-hidden="true"><use href="assets/tech-logos.svg#mobile"/></svg>
                   <span class="tcard__name">iOS e Android</span>
                   <span class="tcard__cat">App mobile</span>
                 </div>
-                <div class="tcard__back back" aria-hidden="true"><div class="back__lattice"><span class="back__mono">LDB</span></div></div>
+                <div class="tcard__back back" aria-hidden="true"><div class="back__field"><span class="back__mark">LDB</span></div></div>
               </div>
             </li>
           </ul>
@@ -370,13 +369,13 @@
 
     <section id="contatti" class="contact" aria-labelledby="contact-title">
       <header class="section-head section-head--center">
-        <h2 id="contact-title">Scegli una carta</h2>
-        <p>Una qualsiasi. Rispondo a tutte.</p>
+        <h2 id="contact-title">Scrivimi</h2>
+        <p>Dal canale che preferisci. Rispondo sempre.</p>
       </header>
       <ul class="fan" data-fan>
         <li>
           <a class="fcard" href="mailto:lorenzo.cv@deblasiis.uk">
-            <span class="idx idx--tl suit-red" aria-hidden="true">E<svg><use href="#pip-heart"/></svg></span>
+            <span class="idx idx--tl mark-red" aria-hidden="true">E<svg><use href="#mark-square"/></svg></span>
             <svg class="fcard__icon" aria-hidden="true"><use href="#i-mail"/></svg>
             <span class="fcard__name">Email</span>
             <span class="fcard__detail">lorenzo.cv@deblasiis.uk</span>
@@ -384,7 +383,7 @@
         </li>
         <li>
           <a class="fcard" href="https://www.linkedin.com/in/lorenzo-de-blasiis" rel="me noopener" target="_blank">
-            <span class="idx idx--tl" aria-hidden="true">L<svg><use href="#pip-spade"/></svg></span>
+            <span class="idx idx--tl" aria-hidden="true">L<svg><use href="#mark-circle"/></svg></span>
             <svg class="fcard__icon" aria-hidden="true"><use href="#i-linkedin"/></svg>
             <span class="fcard__name">LinkedIn</span>
             <span class="fcard__detail">lorenzo-de-blasiis</span>
@@ -392,7 +391,7 @@
         </li>
         <li>
           <a class="fcard" href="https://github.com/lodebla" rel="me noopener" target="_blank">
-            <span class="idx idx--tl" aria-hidden="true">G<svg><use href="#pip-club"/></svg></span>
+            <span class="idx idx--tl" aria-hidden="true">G<svg><use href="#mark-triangle"/></svg></span>
             <svg class="fcard__icon" aria-hidden="true"><use href="#i-github"/></svg>
             <span class="fcard__name">GitHub</span>
             <span class="fcard__detail">lodebla</span>
@@ -404,12 +403,12 @@
 
   <footer class="footer">
     <p>© 2026 Lorenzo De Blasiis</p>
-    <p>Nessun trucco nel codice: HTML, CSS e un po' di GSAP.</p>
+    <p>HTML, CSS e un po' di GSAP. Nessun framework.</p>
   </footer>
 
   <script src="assets/vendor/gsap.min.js" defer></script>
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="assets/js/main.js?v=11" defer></script>
-  <script src="assets/js/lang.js?v=2" defer></script>
+  <script src="assets/js/main.js?v=12" defer></script>
+  <script src="assets/js/lang.js?v=3" defer></script>
 </body>
 </html>

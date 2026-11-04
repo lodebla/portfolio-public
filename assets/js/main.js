@@ -29,7 +29,7 @@
   };
   bindNav();
 
-  if (hero && !reduceMotion) suitDust(hero);
+  if (hero && !reduceMotion) shapeDust(hero);
 
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
@@ -116,25 +116,25 @@
     };
   }
 
-  // 2. Tricks: the effect card slides off the method, a curtain opens.
+  // 2. Projects: the "what it does" plate slides off "how it is built", a curtain opens.
   function tricks(mobile) {
     document.querySelectorAll('[data-trick]').forEach((trick) => {
       const face = trick.querySelector('.face');
       const curtain = trick.querySelector('[data-curtain]');
       const mirrored = trick.classList.contains('trick--flip');
       const closed = mobile
-        ? 'inset(0% 0% 100% 0% round 12px)'
-        : mirrored ? 'inset(0% 100% 0% 0% round 12px)' : 'inset(0% 0% 0% 100% round 12px)';
+        ? 'inset(0% 0% 100% 0% round 6px)'
+        : mirrored ? 'inset(0% 100% 0% 0% round 6px)' : 'inset(0% 0% 0% 100% round 6px)';
 
       gsap.timeline({
         defaults: { ease: 'none' },
-        // Desktop opens the method while the trick is still in the lower half of the screen.
+        // Desktop opens the second half while the project is still in the lower half of the screen.
         scrollTrigger: { trigger: trick, start: 'top 85%', end: mobile ? 'bottom 75%' : 'top 35%', scrub: 0.5 },
       })
         .fromTo(face,
           { xPercent: mobile ? 0 : mirrored ? -22 : 22, rotation: mobile ? 0 : mirrored ? 3 : -3, y: mobile ? 0 : 24 },
           { xPercent: 0, rotation: 0, y: 0, duration: 1 })
-        .fromTo(curtain, { clipPath: closed }, { clipPath: 'inset(0% 0% 0% 0% round 12px)', duration: 1 }, 0.15);
+        .fromTo(curtain, { clipPath: closed }, { clipPath: 'inset(0% 0% 0% 0% round 6px)', duration: 1 }, 0.15);
 
       // The demo inside the card plays once, as a list.
       gsap.from(trick.querySelectorAll('[data-step]'), {
@@ -221,8 +221,8 @@
   function routine(mobile) {
     gsap.utils.toArray('[data-reveal]').forEach((shot) => {
       gsap.fromTo(shot,
-        { clipPath: 'inset(0% 0% 100% 0% round 12px)', y: 32, rotation: mobile ? 0 : 2 },
-        { clipPath: 'inset(0% 0% 0% 0% round 12px)', y: 0, rotation: 0, ease: 'none',
+        { clipPath: 'inset(0% 0% 100% 0% round 6px)', y: 32, rotation: mobile ? 0 : 2 },
+        { clipPath: 'inset(0% 0% 0% 0% round 6px)', y: 0, rotation: 0, ease: 'none',
           scrollTrigger: { trigger: shot, start: 'top 92%', end: 'top 55%', scrub: 0.5 } });
     });
 
@@ -252,7 +252,7 @@
     const fan = bar.querySelector('.deckbar__fan');
     const thumb = bar.querySelector('.deckbar__thumb');
     const face = thumb.querySelector('.mini--face');
-    const facePip = face.querySelector('use');
+    const faceMark = face.querySelector('use');
     const scrim = bar.querySelector('[data-deckbar-scrim]');
     const desktopQuery = window.matchMedia('(min-width: 861px) and (pointer: fine)');
     const dur = (s) => (reduce ? 0 : s);
@@ -260,7 +260,9 @@
     // Cards in flight between the rail and the thumb ride a layer that follows the thumb, above the rail.
     const fx = document.createElement('div');
     fx.className = 'deckbar__fx';
+    // data-runtime: the language switch compares markup and must look past nodes made here.
     fx.setAttribute('aria-hidden', 'true');
+    fx.dataset.runtime = '';
     bar.append(fx);
     let swap = null;
 
@@ -313,14 +315,14 @@
     };
     bind();
 
-    // Exactly one card is face up: the current section's. The thumb's top card carries the same suit.
+    // Exactly one plate is face up: the current section's. The thumb's top plate carries the same mark.
     const commit = () => {
       if (active < 0) return;
       cards.forEach((c, j) => {
         if (j === active) { c.setAttribute('data-face', ''); c.setAttribute('aria-current', 'location'); }
         else { c.removeAttribute('data-face'); c.removeAttribute('aria-current'); }
       });
-      facePip.setAttribute('href', `#pip-${cards[active].dataset.suit}`);
+      faceMark.setAttribute('href', `#mark-${cards[active].dataset.mark}`);
       face.classList.toggle('is-red', cards[active].classList.contains('dcard--red'));
     };
 
@@ -379,7 +381,8 @@
     const flyer = (card, faceUp) => {
       const el = document.createElement('span');
       el.className = `dfly${card.classList.contains('dcard--red') ? ' is-red' : ''}`;
-      el.innerHTML = `<span class="dfly__face"><svg><use href="#pip-${card.dataset.suit}"/></svg></span><span class="dfly__back"></span>`;
+      el.dataset.runtime = '';
+      el.innerHTML = `<span class="dfly__face"><svg><use href="#mark-${card.dataset.mark}"/></svg></span><span class="dfly__back"></span>`;
       gsap.set(el, { rotationY: faceUp ? 0 : 180, transformPerspective: 400 });
       return el;
     };
@@ -405,7 +408,7 @@
       const from = active;
       active = i;
       if (from < 0 || reduce) { commit(); return; }
-      // Touch: the small deck's top card just turns over to the new suit.
+      // Touch: the small stack's top plate just turns over to the new mark.
       if (!desktop) {
         gsap.timeline()
           .to(face, { scaleX: 0, duration: 0.12, ease: 'power1.in', overwrite: true })
@@ -555,7 +558,7 @@
     applyMode();
   }
 
-  // Theme and deck back: the head script applies the saved choices before paint; this panel changes them.
+  // Theme and pattern: the head script applies the saved choices before paint; this panel changes them.
   function deckMenu(reduce) {
     const root = document.documentElement;
     const wrap = document.querySelector('[data-deckmenu]');
@@ -564,10 +567,10 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     const system = window.matchMedia('(prefers-color-scheme: dark)');
     // Both keys are read by the head script in the pages.
-    const themeKey = 'ldb-theme', backKey = 'ldb-deck-back';
-    const backs = ['graffa', 'rosa', 'cerchio', 'napoletana', 'zanne', 'polvere'];
+    const themeKey = 'ldb-theme', motifKey = 'ldb-motif';
+    const motifs = ['griglia', 'punti', 'cerchi', 'righe', 'scacchi', 'grana'];
     const themeChoices = [...document.querySelectorAll('[data-theme-choice]')];
-    const backChoices = [...document.querySelectorAll('[data-back-choice]')];
+    const motifChoices = [...document.querySelectorAll('[data-motif-choice]')];
 
     const savedTheme = () => {
       try {
@@ -582,13 +585,13 @@
       meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
       for (const r of themeChoices) r.checked = r.value === t;
     };
-    const applyBack = (b) => {
-      root.dataset.back = backs.includes(b) ? b : 'graffa';
-      for (const r of backChoices) r.checked = r.value === root.dataset.back;
+    const applyMotif = (m) => {
+      root.dataset.motif = motifs.includes(m) ? m : 'griglia';
+      for (const r of motifChoices) r.checked = r.value === root.dataset.motif;
     };
 
     applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
-    applyBack(root.dataset.back);
+    applyMotif(root.dataset.motif);
 
     // A choice made on this page wins over the system even when storage is blocked.
     let picked = false;
@@ -603,11 +606,11 @@
         else document.startViewTransition(() => applyTheme(r.value));
       });
     }
-    for (const r of backChoices) {
+    for (const r of motifChoices) {
       r.addEventListener('change', () => {
         if (!r.checked) return;
-        keep(backKey, r.value);
-        applyBack(r.value);
+        keep(motifKey, r.value);
+        applyMotif(r.value);
       });
     }
 
@@ -625,8 +628,8 @@
     });
   }
 
-  // Suit dust: moving the pointer (or a finger) over the hero shakes small pips loose.
-  function suitDust(root) {
+  // Shape dust: moving the pointer (or a finger) over the hero shakes small primitives loose.
+  function shapeDust(root) {
     const canvas = root.querySelector('[data-dust]');
     const ctx = canvas?.getContext('2d');
     if (!ctx) return;
@@ -646,16 +649,16 @@
       }
       return p;
     };
-    const suits = [
-      { path: pathOf('pip-spade'), token: '--ink' },
-      { path: pathOf('pip-heart'), token: '--pip' },
-      { path: pathOf('pip-club'), token: '--deck-ink' },
-      { path: pathOf('pip-diamond'), token: '--pip' },
+    const shapes = [
+      { path: pathOf('mark-circle'), token: '--ink' },
+      { path: pathOf('mark-square'), token: '--accent' },
+      { path: pathOf('mark-triangle'), token: '--deck-ink' },
+      { path: pathOf('mark-rhombus'), token: '--accent' },
     ];
     let edge;
     // Colours follow the theme: read them again whenever it changes.
     const paint = () => {
-      for (const s of suits) s.fill = color(s.token);
+      for (const s of shapes) s.fill = color(s.token);
       edge = color('--card');
     };
     paint();
@@ -679,7 +682,7 @@
         r: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.008,
         f: Math.random() * Math.PI * 2, vf: (0.004 + Math.random() * 0.008) * (Math.random() < 0.5 ? -1 : 1),
         size: 8 + Math.random() * 9, age: 0, life: 900 + Math.random() * 800,
-        suit: suits[(Math.random() * suits.length) | 0],
+        shape: shapes[(Math.random() * shapes.length) | 0],
       });
       if (parts.length > MAX) parts.shift();
       if (!raf) { prev = performance.now(); raf = requestAnimationFrame(tick); }
@@ -691,7 +694,7 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const drag = Math.pow(0.985, dt / 16);
-      // A thin card-stock edge keeps every pip readable on paper and on the blue backs.
+      // A thin paper-coloured edge keeps every shape readable on paper and on the blue plates.
       ctx.lineWidth = 18;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = edge;
@@ -709,13 +712,13 @@
         const k = (p.size / 100) * (0.55 + 0.45 * Math.min(1, p.age / 140)) * dpr;
         const flip = Math.cos(p.f);
         const cos = Math.cos(p.r) * k, sin = Math.sin(p.r) * k;
-        // Rotate in the plane, then squash along x as the pip spins edge-on, like a falling card.
+        // Rotate in the plane, then squash along x as the shape spins edge-on, like a falling sheet.
         ctx.setTransform(cos * flip, sin * flip, -sin, cos, p.x * dpr, p.y * dpr);
         ctx.translate(-50, -50);
         ctx.globalAlpha = Math.min(1, fade * 1.6) * 0.95;
-        ctx.stroke(p.suit.path);
-        ctx.fillStyle = p.suit.fill;
-        ctx.fill(p.suit.path);
+        ctx.stroke(p.shape.path);
+        ctx.fillStyle = p.shape.fill;
+        ctx.fill(p.shape.path);
       }
       raf = parts.length ? requestAnimationFrame(tick) : 0;
       if (!raf) {

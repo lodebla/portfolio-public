@@ -26,16 +26,17 @@
     return pages.get(key);
   };
 
-  // Walk both bodies in step and list what differs. Scripts are skipped, ScrollTrigger's pin wrapper is
-  // looked through, and Cloudflare's email protection (decoded at runtime) is language-neutral.
-  // Section ids are translated with the copy (#mago → #about), so they must travel with the hrefs that
+  // Walk both bodies in step and list what differs. Scripts and the nodes main.js makes at runtime
+  // ([data-runtime]) are skipped, ScrollTrigger's pin wrapper is looked through, and Cloudflare's email
+  // protection (decoded at runtime) is language-neutral.
+  // Section ids are translated with the copy (#chi-sono → #about), so they must travel with the hrefs that
   // point at them.
   const ATTRS = ['href', 'src', 'alt', 'aria-label', 'lang', 'hreflang', 'id'];
   const kids = (n) => {
     const out = [];
     for (const c of n.childNodes) {
       if (c.nodeType === 3) out.push(c);
-      else if (c.nodeType === 1 && c.localName !== 'script') out.push(c.classList.contains('pin-spacer') ? c.firstElementChild : c);
+      else if (c.nodeType === 1 && c.localName !== 'script' && !c.hasAttribute('data-runtime')) out.push(c.classList.contains('pin-spacer') ? c.firstElementChild : c);
     }
     return out;
   };
@@ -48,7 +49,7 @@
       const v = b.getAttribute(name);
       // Cloudflare's obfuscated links are rebuilt at runtime; leave them alone.
       if (v === null || v === a.getAttribute(name) || (name === 'href' && v.includes('/cdn-cgi/'))) continue;
-      // Fragment hrefs point at ids that are translated too (#mago → #about). Symbols and other
+      // Fragment hrefs point at ids that are translated too (#chi-sono → #about). Symbols and other
       // non-link references keep their own href.
       if (name === 'href' && v[0] === '#' && a.localName !== 'a') continue;
       attrs.push([a, name, v]);
