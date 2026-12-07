@@ -1,0 +1,8 @@
+{
+  "name": "fornaia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "npx cf@1.0.0-rc.8 deploy ."
+  }
+}

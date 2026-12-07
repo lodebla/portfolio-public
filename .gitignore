@@ -1,3 +1,8 @@
 # Review captures, regenerated on every check.
 .review/
 .impeccable/review/
+
+# Build Output of `cf deploy`, and local Cloudflare credentials.
+.cloudflare/
+.env
+.env.*
