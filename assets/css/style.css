@@ -84,7 +84,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22e
 .stage__veil, .stage__foot, .stage__head { position: absolute; left: 0; right: 0; }
 .stage__veil {
   top: 0; bottom: 0; opacity: var(--veil, 0);
-  background: rgba(var(--night-rgb), 0.82);
+  background: rgba(var(--night-rgb), 0.72);
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
@@ -195,6 +195,11 @@ html:not(.gl) .hero__hint { display: none; }
 .btn:active { transform: translateY(0); }
 .btn:focus-visible { outline-offset: 4px; border-radius: 999px; }
 
+/* Set by the script on every block of text that scrolls past the fixed header. */
+[data-line] { transition: opacity 0.35s ease; }
+.btn[data-line] { transition: opacity 0.35s ease, background-color 0.25s, transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+[data-line].is-away { opacity: 0; }
+
 /* Acts: the page only makes room; the bench does the talking, with one line of caption. */
 .act { height: calc(var(--len, 1.4) * 100lvh); scroll-margin-top: -40vh; }
 .caption {
@@ -285,13 +290,21 @@ html:not(.gl) .hero { min-height: 82svh; }
 .contact__intro > p { margin-top: 1.3rem; max-width: 32rem; }
 
 .ways { margin-top: 2.2rem; border-top: 1px solid var(--line); max-width: 32rem; }
-.ways div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; align-items: baseline; padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+.ways div { display: grid; gap: 0.15rem; padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 480px) { .ways div { grid-template-columns: 7.5rem 1fr; gap: 1rem; align-items: baseline; } }
 .ways dt { font-size: 0.875rem; color: var(--flour-soft); }
 .ways dd { font: 400 1.25rem/1.25 var(--display); overflow-wrap: anywhere; }
 .ways a { text-decoration-color: rgba(var(--flour-rgb), 0.4); transition: text-decoration-color 0.25s, color 0.25s; }
 .ways a:hover { color: var(--ember-hot); text-decoration-color: currentColor; }
 
-.form { display: grid; gap: 1.15rem; max-width: 36rem; }
+/* The form crosses the brightest part of the bench: it gets its own patch of night, like the rail. */
+.form {
+  display: grid; gap: 1.15rem; max-width: 36rem;
+  padding: clamp(1.25rem, 2.6vw, 2rem); border-radius: 0.9rem;
+  background: rgba(var(--night-rgb), 0.78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
 .form h2 { font: 400 1.9rem/1.1 var(--display); }
 .form__note { color: var(--flour-soft); font-size: 0.9375rem; margin-top: -0.5rem; }
 .form__row { display: grid; gap: 1.15rem; }

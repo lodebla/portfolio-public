@@ -119,6 +119,16 @@ function start() {
     window.addEventListener('resize', measure);
     document.fonts && document.fonts.ready.then(measure);
   }
+
+  // The header is fixed and has no ground of its own: text fades out before it slides under it.
+  const lines = document.querySelectorAll('.hero > *, .tale > *, .finale > h2, .finale > p, .menu > div, .finale > .btn');
+  const band = new IntersectionObserver((entries) => {
+    for (const entry of entries) entry.target.classList.toggle('is-away', entry.intersectionRatio < 0.8);
+  }, { rootMargin: '-92px 0px 0px 0px', threshold: [0, 0.8, 1] });
+  lines.forEach((el) => {
+    el.dataset.line = '';
+    band.observe(el);
+  });
   document.addEventListener('visibilitychange', run);
   run();
 }

@@ -204,7 +204,7 @@ function profiles() {
   const under = (v) => (v - TOP) / (1 - TOP);
   // Flat shapes end on the bench: their underside collapses onto the edge, so it adds nothing to the normals.
   const mound = (v) => (v < TOP
-    ? [1.75 * top(v), 1.22 * Math.pow(1 - top(v), 1.3)]
+    ? [1.75 * top(v), 1.22 * Math.pow(1 - top(v), 1.3) * (1 - 0.13 * Math.exp(-((top(v) / 0.13) ** 2)))]
     : [1.75, 0]);
   const well = (v) => {
     if (v >= TOP) return [2.05, 0];
@@ -328,7 +328,7 @@ float golden = uBake * smoothstep(0.05, 0.85, vRim + crustA * 0.4);
 float floured = smoothstep(0.6, 0.86, crustNoise(vSeed * 43.0)) * (1.0 - uBake * 0.8);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.87, 0.8), floured * 0.5);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.36, 0.11), golden * 0.9);
-float leopard = smoothstep(0.6, 0.72, crustA * 0.55 + crustB * 0.45 + vRim * 0.14) * vRim;
+float leopard = smoothstep(0.62, 0.73, crustA * 0.5 + crustB * 0.5 + vRim * 0.14) * vRim;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.018, 0.008), leopard * uBake * 0.92);`);
   };
 
@@ -566,7 +566,7 @@ export function createBench(canvas, { compact = false } = {}) {
     hearth.receiveShadow = true;
     oven.add(hearth);
 
-    const logMat = new THREE.MeshStandardMaterial({ color: 0x1c110b, roughness: 1, emissive: 0xff4a12, emissiveIntensity: 0.15 });
+    const logMat = new THREE.MeshStandardMaterial({ color: 0x0c0705, roughness: 1, emissive: 0xff4a12, emissiveIntensity: 0.1 });
     [[-2.5, 0.2, -12.3, 0.5], [-1.7, 0.2, -12.9, -0.4], [-2.1, 0.52, -12.6, 1.2]].forEach(([x, y, z, r]) => {
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 1.7, 10), logMat);
       log.rotation.set(Math.PI / 2, 0, r);
@@ -881,7 +881,7 @@ export function createBench(canvas, { compact = false } = {}) {
       const m = piece.mesh;
       m.visible = p > 0;
       const melt = span(bake, 0.15, 0.9);
-      const flat = lerp(0.56, 0.2, melt), wide = piece.size * lerp(1, 1.75, melt);
+      const flat = lerp(0.56, 0.2, melt), wide = piece.size * lerp(1, 1.45, melt);
       m.scale.set(wide, flat * piece.size, wide);
       m.position.set(piece.x, lerp(4.6, 0.1 + 0.27 * flat * piece.size * 0.6, p * p), piece.z);
       m.rotation.set((1 - p) * 2, piece.turn + (1 - p) * 3, 0);
@@ -923,7 +923,7 @@ export function createBench(canvas, { compact = false } = {}) {
     flameMat.uniforms.uTime.value = clock;
     flameMat.uniforms.uLevel.value = heat;
     ember.material.opacity = 0.25 + 0.45 * heat * flicker;
-    oven.userData.logMat.emissiveIntensity = 0.1 + 0.4 * heat * flicker;
+    oven.userData.logMat.emissiveIntensity = 0.02 + 0.1 * heat * flicker;
 
     const sweep = span(T, 2.2, 3.0) * (1 - span(T, 3.0, 3.3));
     const angle = 1.0 - sweep * 2.3;
@@ -955,9 +955,9 @@ export function createBench(canvas, { compact = false } = {}) {
         0.35 + phase * 3.6,
         travel + Math.sin(a) * r + Math.cos(phase * 3 + i * 2) * 0.3 * phase,
       );
-      const size = 0.9 + phase * 2.3;
-      s.scale.set(size, size * 1.25, 1);
-      s.material.opacity = vapour * 0.2 * Math.sin(Math.PI * phase) ** 1.4;
+      const size = 0.8 + phase * 2.1;
+      s.scale.set(size, size * 1.6, 1);
+      s.material.opacity = vapour * 0.42 * Math.sin(Math.PI * phase) ** 1.4;
       s.material.rotation = i + phase * 1.5;
     });
 
