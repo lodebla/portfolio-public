@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact · Agnese Morelli, baker and personal chef</title>
+  <meta name="description" content="Write to Agnese Morelli for a private dinner, bread to order, a cooking lesson or a special occasion. In Italy and abroad.">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="alternate" hreflang="it" href="../contatti.html">
+  <link rel="alternate" hreflang="en" href="contact.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
+  <script type="module" src="../assets/js/main.js"></script>
+  <script type="module" src="../assets/js/contact.js"></script>
+</head>
+<body>
+  <a class="skip" href="#form">Skip to the form</a>
+
+  <div class="stage" aria-hidden="true">
+    <canvas data-bench data-still="7.9"></canvas>
+    <div class="stage__veil"></div>
+    <div class="stage__head"></div>
+  </div>
+
+  <header class="top">
+    <a class="top__mark" href="index.html" aria-label="Agnese Morelli, home page">Agnese Morelli</a>
+    <nav class="top__nav" aria-label="Site">
+      <a href="contact.html" aria-current="page">Contact</a>
+      <a class="top__lang" href="../contatti.html" hreflang="it" lang="it">IT<span class="visually-hidden"> – versione italiana</span></a>
+    </nav>
+  </header>
+
+  <main class="contact">
+    <div class="contact__intro">
+      <h1>Tell me about <em>your dinner.</em></h1>
+      <p>Tell me when, where and for how many. I will answer with a menu proposal, and we adjust it together from there.</p>
+      <dl class="ways">
+        <div>
+          <dt>Email</dt>
+          <dd><a href="mailto:ciao@agnesemorelli.example">ciao@agnesemorelli.example</a></dd>
+        </div>
+        <div>
+          <dt>Phone and WhatsApp</dt>
+          <dd><a href="tel:+390000000000">+39 000 000 0000</a></dd>
+        </div>
+        <div>
+          <dt>Instagram</dt>
+          <dd><a href="https://www.instagram.com/agnese.morelli.chef" rel="noopener">@agnese.morelli.chef</a></dd>
+        </div>
+        <div>
+          <dt>Where I work</dt>
+          <dd>Italy. I travel gladly, abroad too.</dd>
+        </div>
+      </dl>
+    </div>
+
+    <form class="form" id="form" action="mailto:ciao@agnesemorelli.example" method="post" enctype="text/plain" data-mail="ciao@agnesemorelli.example" data-subject="Request from the website" data-sent="Your mail app has opened with the message ready: check it and send. If it did not open, write to me at ciao@agnesemorelli.example.">
+      <h2>Write to me from here</h2>
+      <p class="form__note">The form opens your mail app with the message already written. Only your name, email and a couple of lines are needed.</p>
+      <div class="form__row">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="Name" type="text" autocomplete="name" required>
+          <p class="field__error">Write your name.</p>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="Email" type="email" autocomplete="email" inputmode="email" required>
+          <p class="field__error">A valid email address is needed, so I can answer you.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="occasion">What you need</label>
+        <select id="occasion" name="Occasion">
+          <option>A private dinner</option>
+          <option>Bread and baking</option>
+          <option>A cooking lesson</option>
+          <option>A special occasion</option>
+          <option>Something else, I will explain</option>
+        </select>
+      </div>
+      <div class="form__row">
+        <div class="field">
+          <label for="when">When <span>(even roughly)</span></label>
+          <input id="when" name="When" type="text" placeholder="E.g. a Saturday in May">
+        </div>
+        <div class="field">
+          <label for="guests">How many people</label>
+          <input id="guests" name="People" type="number" min="1" max="200" inputmode="numeric" placeholder="E.g. 8">
+          <p class="field__error">Write a number from 1 to 200.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="where">Where</label>
+        <input id="where" name="Where" type="text" autocomplete="address-level2" placeholder="City and country">
+      </div>
+      <div class="field">
+        <label for="message">Your message</label>
+        <textarea id="message" name="Message" required placeholder="The occasion, your guests' tastes, allergies or intolerances, the kitchen you have."></textarea>
+        <p class="field__error">Write at least a couple of lines about your idea.</p>
+      </div>
+      <button class="btn" type="submit">Prepare the message
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+      </button>
+      <p class="form__status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <p class="foot__name">Agnese Morelli</p>
+      <p>Baker and personal chef. Italy, and wherever needed.</p>
+      <span class="foot__flag" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <ul>
+      <li><a href="index.html">The story, from the dough</a></li>
+      <li><a href="mailto:ciao@agnesemorelli.example">ciao@agnesemorelli.example</a></li>
+      <li><a href="https://www.instagram.com/agnese.morelli.chef" rel="noopener">Instagram</a></li>
+      <li><a href="../contatti.html" hreflang="it" lang="it">Italiano</a></li>
+    </ul>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,337 @@
+/* Agnese Morelli · fornaia, personal chef.
+   A bakery bench before dawn: one lamp, dark stone, flour in the air, the oven lit at the back.
+   The type is flour on that stone; ember is kept for the things you can press. */
+
+@font-face { font-family: "Mazius Display"; src: url("../fonts/MaziusDisplay-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Mazius Display"; src: url("../fonts/MaziusDisplay-Extraitalic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Mazius Display"; src: url("../fonts/MaziusDisplay-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Apfel Grotezk"; src: url("../fonts/ApfelGrotezk-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Apfel Grotezk"; src: url("../fonts/ApfelGrotezk-Mittel.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Apfel Grotezk"; src: url("../fonts/ApfelGrotezk-Fett.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  --night: #0b0c10;
+  --night-rgb: 11, 12, 16;
+  --stone: #1b1e24;
+  --flour: #f4efe6;
+  --flour-soft: #d3ccbf;
+  --flour-rgb: 244, 239, 230;
+  --ember: #ff9a52;
+  --ember-hot: #ffb77d;
+  --ember-ink: #1c0f07;
+  --tomato: #ff8d7a;
+  --line: rgba(var(--flour-rgb), 0.2);
+  --display: "Mazius Display", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --text: "Apfel Grotezk", "Helvetica Neue", Arial, sans-serif;
+  --gutter: clamp(1.25rem, 6vw, 6rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--night);
+  color: var(--flour);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: #4a4640 var(--night);
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  font: 400 1.0625rem/1.62 var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+::selection { background: var(--ember); color: var(--ember-ink); }
+
+h1, h2, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; border-radius: 2px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+.skip {
+  position: fixed; left: 1rem; top: -4rem; z-index: 30;
+  padding: 0.7rem 1.1rem; border-radius: 0.5rem;
+  background: var(--flour); color: var(--night); font-weight: 500; text-decoration: none;
+  transition: top 0.2s var(--ease);
+}
+.skip:focus { top: 1rem; }
+
+/* ---------- the bench, behind everything ---------- */
+
+.stage {
+  position: fixed; inset: 0 0 auto 0; height: 100lvh; z-index: 0;
+  pointer-events: none; overflow: hidden;
+  /* Without WebGL this is all there is: the bench in the dark, the oven far off. */
+  background:
+    radial-gradient(60% 30% at 50% 0%, rgba(255, 122, 42, 0.2), transparent 70%),
+    var(--night);
+}
+.stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1.6s ease; }
+.gl .stage canvas { opacity: 1; }
+
+.stage__veil, .stage__foot, .stage__head { position: absolute; left: 0; right: 0; }
+.stage__veil {
+  top: 0; bottom: 0; opacity: var(--veil, 0);
+  background: rgba(var(--night-rgb), 0.82);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.stage__head { top: 0; height: 9rem; background: linear-gradient(rgba(var(--night-rgb), 0.7), rgba(var(--night-rgb), 0)); }
+.stage__foot { bottom: 0; height: 46%; background: linear-gradient(0deg, rgba(var(--night-rgb), 0.9), rgba(var(--night-rgb), 0.55) 45%, rgba(var(--night-rgb), 0)); }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .stage__veil {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(90deg, rgba(var(--night-rgb), 0.95) 0%, rgba(var(--night-rgb), 0.88) 36%, rgba(var(--night-rgb), 0.45) 55%, rgba(var(--night-rgb), 0) 72%);
+  }
+  .stage__foot { height: 30%; background: linear-gradient(0deg, rgba(var(--night-rgb), 0.78), rgba(var(--night-rgb), 0)); }
+}
+
+/* ---------- header ---------- */
+
+.top {
+  position: fixed; inset: 0 0 auto 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.1rem var(--gutter);
+}
+.top__mark { font: 400 1.3rem/1 var(--display); text-decoration: none; letter-spacing: 0.005em; padding: 0.4rem 0; }
+.top__nav { display: flex; align-items: center; gap: clamp(0.9rem, 2.5vw, 1.8rem); font-size: 0.9375rem; }
+.top__nav a { text-decoration: none; padding: 0.55rem 0; border-bottom: 1px solid transparent; transition: border-color 0.25s; }
+.top__nav a:hover, .top__nav a[aria-current="page"] { border-color: var(--flour); }
+.top__lang { font-weight: 500; letter-spacing: 0.06em; }
+
+.progress {
+  position: fixed; inset: 0 0 auto 0; z-index: 21; height: 2px;
+  background: var(--ember); transform-origin: 0 50%; transform: scaleX(0);
+}
+html:not(.gl) .progress { display: none; }
+
+/* ---------- the recipe rail ---------- */
+
+.rail { display: none; }
+@media (min-width: 1100px) and (min-height: 620px) {
+  /* The rail crosses whatever is on the bench: a patch of night behind it keeps it readable. */
+  .gl .rail {
+    display: block; position: fixed; z-index: 15;
+    right: clamp(0.75rem, 1.6vw, 1.75rem); top: 50%; transform: translateY(-50%);
+    padding: 0.55rem 0.9rem 0.55rem 1rem; border-radius: 0.9rem;
+    background: rgba(var(--night-rgb), 0.62);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .rail ol { display: grid; gap: 0.15rem; justify-items: end; }
+  .rail a {
+    display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0;
+    font-size: 0.8125rem; letter-spacing: 0.04em; text-decoration: none;
+    color: var(--flour-soft);
+    transition: color 0.3s;
+  }
+  .rail a::after {
+    content: ""; width: 1.1rem; height: 1px; background: currentColor;
+    transition: width 0.45s var(--ease), background-color 0.3s;
+  }
+  .rail a:hover { color: var(--flour); }
+  .rail a.is-on { color: var(--flour); }
+  .rail a.is-on::after { width: 2.6rem; height: 2px; background: var(--ember); }
+}
+
+/* ---------- page ---------- */
+
+main, .foot { position: relative; z-index: 1; }
+
+.hero {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 7rem var(--gutter) clamp(2rem, 6vh, 4rem);
+}
+.hero h1 {
+  font: 400 clamp(3.1rem, 13.5vw, 6rem)/0.94 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.hero__role {
+  margin-top: 0.55rem;
+  font: italic 400 clamp(1.5rem, 5.6vw, 2.5rem)/1.1 var(--display);
+  color: var(--ember-hot);
+}
+.hero__lead { margin-top: 1.4rem; max-width: 31rem; font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); color: var(--flour); }
+.hero__go { margin-top: 1.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
+.hero__hint { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9375rem; color: var(--flour-soft); }
+.hero__hint svg { width: 1.05rem; height: 1.05rem; flex: none; animation: nudge 2.4s var(--ease) infinite; }
+html:not(.gl) .hero__hint { display: none; }
+@keyframes nudge { 0%, 55%, 100% { transform: translateY(0); } 28% { transform: translateY(5px); } }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .hero { justify-content: center; padding-bottom: 7rem; }
+  .hero > * { max-width: min(36rem, 44vw); }
+  .hero h1 { font-size: clamp(3.6rem, 6.6vw, 6rem); }
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  min-height: 3.1rem; padding: 0.8rem 1.5rem;
+  border: 0; border-radius: 999px;
+  background: var(--ember); color: var(--ember-ink);
+  font: 500 1.0625rem/1.2 var(--text); text-decoration: none; cursor: pointer;
+  box-shadow: 0 0.6rem 1.6rem -0.5rem rgba(0, 0, 0, 0.6);
+  transition: background-color 0.25s, transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+.btn svg { width: 1.05rem; height: 1.05rem; transition: transform 0.35s var(--ease); }
+.btn:hover { background: var(--ember-hot); transform: translateY(-2px); box-shadow: 0 1rem 2rem -0.6rem rgba(0, 0, 0, 0.7); }
+.btn:hover svg { transform: translateX(4px); }
+.btn:active { transform: translateY(0); }
+.btn:focus-visible { outline-offset: 4px; border-radius: 999px; }
+
+/* Acts: the page only makes room; the bench does the talking, with one line of caption. */
+.act { height: calc(var(--len, 1.4) * 100lvh); scroll-margin-top: -40vh; }
+.caption {
+  position: fixed; z-index: 2;
+  left: var(--gutter); right: var(--gutter); bottom: clamp(1.75rem, 7vh, 4.25rem);
+  max-width: 24ch;
+  font: 400 clamp(1.6rem, 5.4vw, 2.75rem)/1.12 var(--display);
+  letter-spacing: -0.01em; text-wrap: balance;
+  text-shadow: 0 0.1rem 1.4rem rgba(var(--night-rgb), 0.9);
+  opacity: 0; transform: translateY(0.5rem); visibility: hidden;
+  transition: opacity 0.45s ease, transform 0.6s var(--ease), visibility 0s 0.45s;
+}
+.caption.is-on { opacity: 1; transform: none; visibility: visible; transition-delay: 0.12s, 0.12s, 0s; }
+.caption em { font-style: italic; color: var(--ember-hot); }
+
+/* Tales: her story, set over the veil while the bench keeps working behind it. */
+.tale, .finale {
+  min-height: 150lvh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 34lvh var(--gutter);
+}
+.tale > *, .finale > * { max-width: 34rem; }
+.tale h2, .finale h2 {
+  font: 400 clamp(2.1rem, 7.4vw, 3.5rem)/1.04 var(--display);
+  letter-spacing: -0.015em; text-wrap: balance;
+}
+.tale h2 em, .finale h2 em { font-style: italic; color: var(--ember-hot); }
+.tale p, .finale > p { margin-top: 1.15rem; color: var(--flour); text-wrap: pretty; }
+.tale h2 + p, .finale h2 + p { margin-top: 1.6rem; }
+.tale p.aside { font: italic 400 1.5rem/1.25 var(--display); color: var(--ember-hot); margin-top: 1.6rem; }
+
+.finale { padding-bottom: 22lvh; }
+.menu { margin-top: 2.4rem; border-top: 1px solid var(--line); }
+.menu div { padding: 1.15rem 0 1.25rem; border-bottom: 1px solid var(--line); }
+.menu dt { font: 400 1.5rem/1.15 var(--display); }
+.menu dd { margin-top: 0.35rem; color: var(--flour-soft); }
+.finale .btn { margin-top: 2.4rem; align-self: flex-start; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .tale > *, .finale > * { max-width: min(34rem, 42vw); }
+  .caption { max-width: 22ch; }
+}
+
+/* No scene (no WebGL, no JS): the story reads straight through. */
+html:not(.gl) .act { height: auto; padding: 1.5rem var(--gutter); }
+html:not(.gl) .caption {
+  position: static; opacity: 1; transform: none; visibility: visible;
+  max-width: 30ch; margin-top: 0.6rem; font-size: 1.5rem; color: var(--flour-soft);
+}
+html:not(.gl) .tale, html:not(.gl) .finale { min-height: 0; padding-top: 4.5rem; padding-bottom: 4.5rem; }
+html:not(.gl) .hero { min-height: 82svh; }
+
+/* ---------- footer ---------- */
+
+.foot {
+  background: var(--night);
+  border-top: 1px solid var(--line);
+  padding: 2.6rem var(--gutter) 2.2rem;
+  display: grid; gap: 1.6rem;
+  color: var(--flour-soft); font-size: 0.9375rem;
+}
+.foot__name { font: 400 1.75rem/1.1 var(--display); color: var(--flour); }
+.foot__flag { display: flex; width: 3.3rem; height: 3px; margin-top: 0.9rem; border-radius: 2px; overflow: hidden; }
+.foot__flag i { flex: 1; }
+.foot__flag i:nth-child(1) { background: #4f9a4a; }
+.foot__flag i:nth-child(2) { background: var(--flour); }
+.foot__flag i:nth-child(3) { background: #d6402b; }
+.foot ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; }
+.foot a { display: inline-block; padding: 0.45rem 0; }
+.foot a:hover { color: var(--flour); }
+@media (min-width: 760px) {
+  .foot { grid-template-columns: 1fr auto; align-items: end; }
+  .foot__legal { grid-column: 1 / -1; }
+}
+
+/* ---------- contact page ---------- */
+
+.contact {
+  min-height: 100svh;
+  padding: clamp(6.5rem, 16vh, 9.5rem) var(--gutter) 5rem;
+  display: grid; gap: 3rem; align-content: start;
+}
+.contact__intro h1 {
+  font: 400 clamp(2.6rem, 10.5vw, 4.6rem)/0.98 var(--display);
+  letter-spacing: -0.02em; text-wrap: balance;
+}
+.contact__intro h1 em { font-style: italic; color: var(--ember-hot); }
+.contact__intro > p { margin-top: 1.3rem; max-width: 32rem; }
+
+.ways { margin-top: 2.2rem; border-top: 1px solid var(--line); max-width: 32rem; }
+.ways div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; align-items: baseline; padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+.ways dt { font-size: 0.875rem; color: var(--flour-soft); }
+.ways dd { font: 400 1.25rem/1.25 var(--display); overflow-wrap: anywhere; }
+.ways a { text-decoration-color: rgba(var(--flour-rgb), 0.4); transition: text-decoration-color 0.25s, color 0.25s; }
+.ways a:hover { color: var(--ember-hot); text-decoration-color: currentColor; }
+
+.form { display: grid; gap: 1.15rem; max-width: 36rem; }
+.form h2 { font: 400 1.9rem/1.1 var(--display); }
+.form__note { color: var(--flour-soft); font-size: 0.9375rem; margin-top: -0.5rem; }
+.form__row { display: grid; gap: 1.15rem; }
+@media (min-width: 560px) { .form__row { grid-template-columns: 1fr 1fr; } }
+.field { display: grid; gap: 0.4rem; }
+.field label { font-size: 0.9375rem; font-weight: 500; }
+.field label span { font-weight: 400; color: var(--flour-soft); }
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 3rem; padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(var(--flour-rgb), 0.38); border-radius: 0.6rem;
+  background: rgba(var(--night-rgb), 0.62); color: var(--flour);
+  font: 400 1rem/1.4 var(--text);
+  caret-color: var(--ember);
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+.field textarea { min-height: 8.5rem; resize: vertical; }
+.field select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f4efe6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 1rem; padding-right: 2.6rem; }
+.field select option { background: var(--stone); color: var(--flour); }
+.field input::placeholder, .field textarea::placeholder { color: #a8a195; opacity: 1; }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: rgba(var(--flour-rgb), 0.65); }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible {
+  outline: none; border-color: var(--ember); box-shadow: 0 0 0 3px rgba(255, 154, 82, 0.3); background: rgba(var(--night-rgb), 0.82);
+}
+.field input:user-invalid, .field select:user-invalid, .field textarea:user-invalid { border-color: var(--tomato); }
+.field__error { display: none; font-size: 0.875rem; color: var(--tomato); }
+.field:has(:user-invalid) .field__error { display: block; }
+.form .btn { justify-self: start; margin-top: 0.4rem; }
+.form__status { min-height: 1.5em; font-size: 0.9375rem; color: var(--ember-hot); }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .contact { grid-template-columns: minmax(0, 28rem) minmax(0, 34rem); gap: clamp(2.5rem, 6vw, 6rem); max-width: 86rem; }
+  .gl .contact { max-width: none; grid-template-columns: minmax(0, 26rem) minmax(0, 30rem); }
+}
+
+/* ---------- motion preferences ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  .stage canvas { transition: none; }
+}

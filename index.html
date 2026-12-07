@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agnese Morelli · Fornaia e personal chef</title>
+  <meta name="description" content="Agnese Morelli, fornaia e personal chef: cucina italiana fatta a mano, dal pane di grani antichi al dolce, a casa tua. In Italia e all'estero.">
+  <meta property="og:title" content="Agnese Morelli · Fornaia e personal chef">
+  <meta property="og:description" content="Cucina italiana fatta a mano, dal pane al dolce, a casa tua.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="alternate" hreflang="en" href="en/index.html">
+  <link rel="alternate" hreflang="it" href="index.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="modulepreload" href="assets/vendor/three.module.min.js">
+  <script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#storia">Salta alla storia</a>
+
+  <div class="stage" aria-hidden="true">
+    <canvas data-bench></canvas>
+    <div class="stage__veil"></div>
+    <div class="stage__head"></div>
+    <div class="stage__foot"></div>
+  </div>
+  <div class="progress" data-progress aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="top__mark" href="#inizio" aria-label="Agnese Morelli, torna all'inizio">Agnese Morelli</a>
+    <nav class="top__nav" aria-label="Sito">
+      <a href="contatti.html">Contatti</a>
+      <a class="top__lang" href="en/index.html" hreflang="en" lang="en">EN<span class="visually-hidden"> – English version</span></a>
+    </nav>
+  </header>
+
+  <nav class="rail" aria-label="La ricetta, un passo alla volta">
+    <ol>
+      <li><a href="#impasto" data-step="0.2,2.2">Impasto</a></li>
+      <li><a href="#riposo" data-step="2.2,3.2">Riposo</a></li>
+      <li><a href="#stesura" data-step="3.2,5.2">Stesura</a></li>
+      <li><a href="#forno" data-step="5.2,6.8">Forno</a></li>
+      <li><a href="#tavola" data-step="6.8,9">In tavola</a></li>
+    </ol>
+  </nav>
+
+  <main id="inizio">
+    <section class="hero" data-t="-0.2,0.2" data-veil="wide">
+      <h1>Agnese Morelli</h1>
+      <p class="hero__role">Fornaia. Personal chef.</p>
+      <p class="hero__lead">Porto a casa tua la cucina italiana fatta a mano: il pane lievitato piano, i piatti di famiglia, i dolci. In Italia e all'estero.</p>
+      <div class="hero__go">
+        <a class="btn" href="contatti.html">Organizziamo una cena
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+        </a>
+        <p class="hero__hint">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg>
+          Scorri: impastiamo una pizza insieme.
+        </p>
+      </div>
+    </section>
+
+    <section class="act" id="impasto" data-t="0.2,2.0" style="--len: 1.5" aria-label="L'impasto">
+      <p class="caption" data-at="0.22,0.7">Farina. Al centro, una fontana.</p>
+      <p class="caption" data-at="0.7,1.3">Acqua, lievito, un pizzico di sale.</p>
+      <p class="caption" data-at="1.3,1.93">Poi le mani. Continua a scorrere: <em>stai impastando tu.</em></p>
+    </section>
+
+    <section class="tale" id="storia" data-t="2.0,2.2" data-veil="on">
+      <h2>Ho imparato <em>su uno sgabello.</em></h2>
+      <p>Da bambina salivo su uno sgabello per arrivare al tavolo di mia nonna. Lei non pesava niente: «quanto basta», diceva, e l'impasto le dava ragione.</p>
+      <p>Le sue ricette le ho imparate così, guardando le mani prima delle dosi. Sono ancora il mio punto di partenza: le cucino come le faceva lei e, dove serve, le porto a oggi.</p>
+    </section>
+
+    <section class="act" id="riposo" data-t="2.2,3.0" style="--len: 1.1" aria-label="Il riposo">
+      <p class="caption" data-at="2.24,2.6">Adesso non si fa niente.</p>
+      <p class="caption" data-at="2.6,2.95">È la parte più difficile. Ed è quella <em>che fa il sapore.</em></p>
+    </section>
+
+    <section class="tale" data-t="3.0,3.2" data-veil="on">
+      <h2>Il pane mi ha insegnato <em>ad aspettare.</em></h2>
+      <p>Ho fatto la fornaia: sveglia quando gli altri dormono, mani nella farina prima dell'alba.</p>
+      <p>Ho lavorato il pane con i grani antichi. Sono farine vive, profumate, che non si lasciano comandare: chiedono lievitazioni lunghe, impasti ascoltati più che eseguiti, e un forno che conosci a memoria.</p>
+      <p>Il mio modo di cucinare viene da lì. Niente fretta, niente scorciatoie.</p>
+    </section>
+
+    <section class="act" id="stesura" data-t="3.2,5.0" style="--len: 2" aria-label="La stesura e il condimento">
+      <p class="caption" data-at="3.24,3.9">Si stende con le dita, dal centro verso il bordo. Mai il mattarello.</p>
+      <p class="caption" data-at="3.9,4.3">Pomodoro.</p>
+      <p class="caption" data-at="4.3,4.64">Mozzarella.</p>
+      <p class="caption" data-at="4.64,4.95">Basilico e un filo d'olio. Verde, bianco, rosso: <em>non è un caso.</em></p>
+    </section>
+
+    <section class="tale" data-t="5.0,5.2" data-veil="on">
+      <h2>Dal pane al dolce, <em>la stessa mano.</em></h2>
+      <p>Dopo il forno è venuta la cucina. Ho lavorato alle preparazioni salate e a quelle dolci: sughi, fondi e paste fresche da una parte; frolle, creme e lievitati dall'altra.</p>
+      <p>Per questo un mio menu comincia dal pane e arriva al dessert senza cambiare mano. Tutto esce dalla stessa cucina, con la stessa cura.</p>
+    </section>
+
+    <section class="act" id="forno" data-t="5.2,6.0" style="--len: 1.2" aria-label="In forno">
+      <p class="caption" data-at="5.24,5.6">Sulla pala.</p>
+      <p class="caption" data-at="5.6,5.95">E dentro, dove il forno è più caldo.</p>
+    </section>
+
+    <section class="tale" data-t="6.0,6.8" data-veil="on">
+      <h2>Oggi cucino <em>a casa tua.</em></h2>
+      <p>Fare la personal chef è la somma di tutto questo: il mestiere del forno, quello della cucina e le ricette di casa.</p>
+      <p>Arrivo con la spesa fatta, il pane già lievitato e un menu deciso insieme a te. Cucino nella tua cucina, servo in tavola e lascio tutto in ordine.</p>
+      <p class="aside">A te resta la parte bella: sederti con i tuoi ospiti.</p>
+    </section>
+
+    <section class="act" id="tavola" data-t="6.8,7.6" style="--len: 1.3" aria-label="In tavola">
+      <p class="caption" data-at="6.84,7.22">Novanta secondi, se il forno è caldo come deve.</p>
+      <p class="caption" data-at="7.22,7.55">Eccola. <em>Si mangia subito.</em></p>
+    </section>
+
+    <section class="finale" data-t="7.6,8.0" data-veil="on">
+      <h2>Un pezzo d'Italia, <em>dove sei tu.</em></h2>
+      <p>Lavoro in Italia e viaggio volentieri. Ovunque sia la tua tavola, porto con me le ricette, il mestiere e la pazienza del forno.</p>
+      <dl class="menu">
+        <div>
+          <dt>Cene private</dt>
+          <dd>Un menu italiano su misura, cucinato e servito a casa tua. Dal pane al dolce.</dd>
+        </div>
+        <div>
+          <dt>Pane e lievitati</dt>
+          <dd>Pagnotte di grani antichi, focacce, pizza. Su ordinazione, o sfornati davanti ai tuoi ospiti.</dd>
+        </div>
+        <div>
+          <dt>Lezioni in cucina</dt>
+          <dd>Impastiamo insieme: pane, pizza, pasta fresca, dolci di casa. In due o con tutta la tavolata.</dd>
+        </div>
+        <div>
+          <dt>Occasioni speciali</dt>
+          <dd>Compleanni, anniversari, cene di lavoro, una settimana in villa.</dd>
+        </div>
+      </dl>
+      <a class="btn" href="contatti.html">Raccontami la tua cena
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+      </a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <p class="foot__name">Agnese Morelli</p>
+      <p>Fornaia e personal chef. Italia, e dove serve.</p>
+      <span class="foot__flag" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <ul>
+      <li><a href="contatti.html">Contatti</a></li>
+      <li><a href="mailto:ciao@agnesemorelli.example">ciao@agnesemorelli.example</a></li>
+      <li><a href="https://www.instagram.com/agnese.morelli.chef" rel="noopener">Instagram</a></li>
+      <li><a href="en/index.html" hreflang="en" lang="en">English</a></li>
+    </ul>
+  </footer>
+</body>
+</html>
