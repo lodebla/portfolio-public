@@ -103,6 +103,8 @@ function start() {
 
     // Text sits on the left of a wide screen, so the bench slides right; on a phone it stays put.
     bench.draw(T, reduced.matches ? 0 : now / 1000, wide.matches ? shift * 0.14 : 0, wide.matches ? 0 : shift * 0.04);
+    // The stage shows a still of this page's opening frame until the first real one is drawn.
+    canvas.classList.add('is-ready');
   }
 
   const run = () => {
@@ -119,6 +121,8 @@ function start() {
     window.addEventListener('resize', measure);
     document.fonts && document.fonts.ready.then(measure);
   }
+  // The still is on screen before the first frame: give it the veil this scroll position asks for.
+  root.style.setProperty('--veil', (still !== null ? 1 : veilAmount()).toFixed(3));
 
   // The header is fixed and has no ground of its own: text fades out before it slides under it.
   const lines = document.querySelectorAll('.hero > *, .tale > *, .finale > h2, .finale > p, .menu > div, .finale > .btn');
@@ -129,8 +133,11 @@ function start() {
     el.dataset.line = '';
     band.observe(el);
   });
-  document.addEventListener('visibilitychange', run);
-  run();
+  const go = () => {
+    document.addEventListener('visibilitychange', run);
+    run();
+  };
+  bench.ready.then(go, go);
 }
 
 if (canvas) start();

@@ -975,5 +975,6 @@ export function createBench(canvas, { compact = false } = {}) {
     renderer.render(scene, camera);
   }
 
-  return { draw };
+  // Shaders compile off the main thread where the browser can: the page stays responsive until `ready`.
+  return { draw, ready: renderer.compileAsync(scene, camera) };
 }
