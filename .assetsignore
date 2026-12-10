@@ -7,4 +7,5 @@
 .cloudflare
 node_modules
 package.json
+cloudflare.config.ts
 *.md
