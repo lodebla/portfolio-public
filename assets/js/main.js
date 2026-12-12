@@ -137,7 +137,11 @@ function start() {
     document.addEventListener('visibilitychange', run);
     run();
   };
-  bench.ready.then(go, go);
+  bench.ready.then(go, error => {
+    root.classList.remove('gl');
+    root.style.removeProperty('--veil');
+    console.warn('Scena non disponibile: resta il fermo immagine.', error);
+  });
 }
 
 if (canvas) start();

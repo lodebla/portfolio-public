@@ -1,12 +1,15 @@
-// The bench scene: one pizza, from flour to table. Everything is a pure function of the
-// scene time T (0..8, set by the scroll) plus a clock for the ambient loops (fire, steam, dust).
+// Scroll sets the recipe (T = 0..8). Touch adds short reactions on top of that pose;
+// when each reaction ends, the objects are back where the scroll put them.
 //
 //   0.0–0.2 mise en place     2.2–3.0 the ball rises       5.2–6.0 peel, into the oven
 //   0.2–1.0 well, water, yeast 3.2–3.9 stretched by hand    6.0–6.8 baking
 //   1.0–1.9 mixed and kneaded  3.9–5.0 tomato, mozzarella…  6.8–8.0 out, steaming
 import * as THREE from '../vendor/three.module.min.js';
+import { createTouches } from './touches.js';
+import { createHearth } from './fire.js';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const pulse = t => t >= 1 ? 0 : Math.sin(Math.PI * t) * (1 - t) * 1.7;
 const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (t, a, b) => clamp01((t - a) / (b - a));
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -65,33 +68,16 @@ function paint(size, draw, { repeat } = {}) {
   return tex;
 }
 
-const stoneTexture = () => paint(512, (g, s) => {
-  const rnd = seeded(11);
-  g.fillStyle = '#272a30';
-  g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 5200; i++) {
-    const l = 28 + rnd() * 34;
-    g.fillStyle = `hsla(${205 + rnd() * 25}, 9%, ${l}%, ${0.25 + rnd() * 0.4})`;
-    const r = rnd() * 1.7 + 0.3;
-    g.beginPath();
-    g.arc(rnd() * s, rnd() * s, r, 0, 7);
-    g.fill();
+function surface(image, x = 1, y = x) {
+  const texture = new THREE.Texture(image);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  if (x !== 1 || y !== 1) {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(x, y);
   }
-  g.lineCap = 'round';
-  for (let i = 0; i < 7; i++) {
-    g.strokeStyle = `rgba(190, 200, 210, ${0.03 + rnd() * 0.05})`;
-    g.lineWidth = 0.6 + rnd() * 1.6;
-    g.beginPath();
-    let x = rnd() * s, y = rnd() * s;
-    g.moveTo(x, y);
-    for (let k = 0; k < 6; k++) {
-      x += (rnd() - 0.3) * 150;
-      y += (rnd() - 0.5) * 120;
-      g.lineTo(x, y);
-    }
-    g.stroke();
-  }
-}, { repeat: 20 });
+  return texture;
+}
 
 const dustTexture = () => paint(1024, (g, s) => {
   const rnd = seeded(5);
@@ -241,7 +227,7 @@ function profiles() {
   ];
 }
 
-function makeDough(detail) {
+function makeDough(detail, bakedPizza) {
   const A = detail, V = Math.round(detail * 0.66);
   const cols = A + 1, rows = V + 1, count = cols * rows;
   const shapes = profiles().map((fn) => {
@@ -280,8 +266,10 @@ function makeDough(detail) {
       seed[n * 3] = x;
       seed[n * 3 + 1] = v * 2.2;
       seed[n * 3 + 2] = z;
-      uv[n * 2] = 0.5 + x * 0.4;
-      uv[n * 2 + 1] = 0.5 + z * 0.4;
+      // Wrap the outer strip of crust around the edge of the dough.
+      const radius = v < TOP ? 0.47 * v / TOP : 0.47 + 0.025 * ramp(u, 0, 0.4);
+      uv[n * 2] = 0.5 + cos[i] * radius;
+      uv[n * 2 + 1] = 0.5 - sin[i] * radius;
       rim[n] = rimRow[j];
     }
   }
@@ -297,7 +285,6 @@ function makeDough(detail) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3));
-  geometry.setAttribute('aRim', new THREE.BufferAttribute(rim, 1));
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geometry.setIndex(index);
 
@@ -305,14 +292,16 @@ function makeDough(detail) {
   const material = new THREE.MeshStandardMaterial({ color: 0xf2ede3, roughness: 1, bumpMap: grainTexture(), bumpScale: 3 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBake = bake;
+    shader.uniforms.uPizza = { value: bakedPizza };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aSeed;\nattribute float aRim;\nvarying vec3 vSeed;\nvarying float vRim;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = aSeed;\nvRim = aRim;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aSeed;\nvarying vec3 vSeed;\nvarying vec2 vPizza;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = aSeed;\nvPizza = uv;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uBake;
 varying vec3 vSeed;
-varying float vRim;
+uniform sampler2D uPizza;
+varying vec2 vPizza;
 float crustHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float crustNoise(vec3 p) {
   vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -322,14 +311,9 @@ float crustNoise(vec3 p) {
     f.z);
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float crustA = crustNoise(vSeed * 7.0);
-float crustB = crustNoise(vSeed * 19.0 + 5.0);
-float golden = uBake * smoothstep(0.05, 0.85, vRim + crustA * 0.4);
 float floured = smoothstep(0.6, 0.86, crustNoise(vSeed * 43.0)) * (1.0 - uBake * 0.8);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.87, 0.8), floured * 0.5);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.36, 0.11), golden * 0.9);
-float leopard = smoothstep(0.62, 0.73, crustA * 0.5 + crustB * 0.5 + vRim * 0.14) * vRim;
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.018, 0.008), leopard * uBake * 0.92);`);
+diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uPizza, vPizza).rgb, uBake);`);
   };
 
   const mesh = new THREE.Mesh(geometry, material);
@@ -471,15 +455,30 @@ export function createBench(canvas, { compact = false } = {}) {
   const cold = new THREE.DirectionalLight(0x6f8fbf, 0.55);
   cold.position.set(-6, 4, -5);
   scene.add(cold);
-  const fire = new THREE.PointLight(0xff7a2a, 10, 30, 2);
-  fire.position.set(-1.1, 1.5, -11.2);
+  const fire = new THREE.PointLight(0xff913c, 10, 15, 2);
+  fire.position.set(-1.35, 1.12, -12.35);
   scene.add(fire);
   const mouth = new THREE.PointLight(0xff8a3a, 6, 16, 2); // the oven's breath on the bench
   mouth.position.set(0, 1.4, -6.2);
   scene.add(mouth);
 
   // Bench
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(), roughness: 0.62, metalness: 0.05 });
+  const images = ['pietra', 'mattoni', 'pizza-cotta'].map(name => {
+    const image = new Image();
+    image.src = new URL(`../img/${name}.webp`, import.meta.url).href;
+    return image;
+  });
+  const [slate, masonry, baked] = images;
+  const stoneMap = surface(slate, 8);
+  const wallMap = surface(masonry, 0.2);
+  const brickMap = surface(masonry);
+  const hearthMap = surface(slate, 1.45);
+  const vaultMap = surface(masonry, 5, 2.5);
+  const pizzaMap = surface(baked);
+  const textures = Promise.all(images.map(image => image.decode())).then(() => {
+    for (const map of [stoneMap, wallMap, vaultMap, pizzaMap, brickMap, hearthMap]) map.needsUpdate = true;
+  });
+  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, roughness: 0.74, metalness: 0.05 });
   const bench = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), stone);
   bench.rotation.x = -Math.PI / 2;
   bench.receiveShadow = true;
@@ -513,123 +512,109 @@ export function createBench(canvas, { compact = false } = {}) {
     face.holes.push(hole);
     const wall = new THREE.Mesh(
       new THREE.ExtrudeGeometry(face, { depth: 0.9, bevelEnabled: false, curveSegments: 40 }),
-      new THREE.MeshStandardMaterial({ color: 0x2d2824, roughness: 0.96 }),
+      new THREE.MeshStandardMaterial({ map: wallMap, color: 0x99867a, roughness: 0.96 }),
     );
     wall.position.z = WALL - 0.9;
     wall.receiveShadow = true;
     oven.add(wall);
 
-    const rnd = seeded(31);
-    const spots = [];
-    for (let i = 0; i < 3; i++) {
-      spots.push({ x: -HALF - 0.33, y: 0.21 + i * 0.4, a: 0 });
-      spots.push({ x: HALF + 0.33, y: 0.21 + i * 0.4, a: 0 });
+    // Radial joints: each wedge fills its own arc and samples one brick from the wall.
+    const positions = [], uv = [], indices = [];
+    let brick = 0;
+    function archBrick(corners) {
+      const u = ((brick * 5) % 6) / 6 + 0.008;
+      const v = ((brick * 3) % 8) / 8 + 0.01;
+      const front = WALL + 0.23 + hash3(brick++, 4, 1) * 0.035;
+      function face(a, b, c, d) {
+        const n = positions.length / 3;
+        positions.push(...a, ...b, ...c, ...d);
+        uv.push(u,v, u+0.15,v, u+0.15,v+0.042, u,v+0.042);
+        indices.push(n,n+1,n+2, n,n+2,n+3);
+      }
+      const top = corners.map(([x, y]) => [x, y, front]);
+      face(...top);
+      top.forEach((a, i) => {
+        const b = top[(i + 1) % 4];
+        face(b, a, [a[0], a[1], WALL], [b[0], b[1], WALL]);
+      });
     }
-    const N = 19;
-    for (let i = 0; i < N; i++) {
-      const a = Math.PI * (i + 0.5) / N;
-      const x = Math.cos(a) * (HALF + 0.33), y = SPRING + Math.sin(a) * (RISE + 0.33);
-      spots.push({ x, y, a: Math.atan2(Math.sin(a) / (RISE + 0.33), Math.cos(a) / (HALF + 0.33)) });
+    for (const x of [-HALF - 0.64, HALF]) {
+      for (let i = 0; i < 3; i++) {
+        const y = 0.01 + i * SPRING / 3;
+        archBrick([[x,y], [x+0.64,y], [x+0.64,y+0.38], [x,y+0.38]]);
+      }
     }
-    const bricks = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.62, 0.37, 0.42),
-      new THREE.MeshStandardMaterial({ roughness: 0.9 }),
-      spots.length,
-    );
-    const m = new THREE.Object3D();
-    const tint = new THREE.Color();
-    spots.forEach((s, i) => {
-      m.position.set(s.x, s.y, WALL + 0.08);
-      m.rotation.set(0, 0, s.a);
-      m.scale.set(1, 1 + (rnd() - 0.5) * 0.08, 1 + rnd() * 0.25);
-      m.updateMatrix();
-      bricks.setMatrixAt(i, m.matrix);
-      bricks.setColorAt(i, tint.setHSL(0.035 + rnd() * 0.03, 0.42 + rnd() * 0.16, 0.24 + rnd() * 0.12));
-    });
+    const arc = (a, r) => [(HALF+r)*Math.cos(a), SPRING+(RISE+r)*Math.sin(a)];
+    for (let i = 0; i < 21; i++) {
+      const a = i * Math.PI / 21 + 0.005, b = (i+1) * Math.PI / 21 - 0.005;
+      archBrick([arc(a,0), arc(a,0.64), arc(b,0.64), arc(b,0)]);
+    }
+    const arch = new THREE.BufferGeometry();
+    arch.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    arch.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    arch.setIndex(indices);
+    arch.computeVertexNormals();
+    const bricks = new THREE.Mesh(arch, new THREE.MeshStandardMaterial({
+      map: brickMap, bumpMap: brickMap, bumpScale: 0.16, color: 0xb69c87, roughness: 0.95,
+    }));
     bricks.castShadow = true;
     bricks.receiveShadow = true;
     oven.add(bricks);
 
     const vault = new THREE.Mesh(
       new THREE.SphereGeometry(4.3, 40, 24),
-      new THREE.MeshStandardMaterial({ color: 0x4a2a1a, roughness: 0.95, side: THREE.BackSide }),
+      new THREE.MeshStandardMaterial({ map: vaultMap, color: 0x805646, roughness: 0.95, side: THREE.BackSide }),
     );
     vault.scale.y = 0.9;
     vault.position.set(0, 0, -10.6);
     oven.add(vault);
+    // Keep the hearth flush with the mouth, including the two corners by the jambs.
+    const floor = new THREE.Shape();
+    const cut = Math.acos(HALF / 4.3);
+    floor.absarc(0, 0, 4.3, -cut, Math.PI + cut, false);
+    floor.lineTo(-HALF, -3.84);
+    floor.lineTo(HALF, -3.84);
+    floor.closePath();
+    const floorGeometry = new THREE.ShapeGeometry(floor, 40);
+    const floorUV = floorGeometry.attributes.uv;
+    for (let i = 0; i < floorUV.count; i++) {
+      floorUV.setXY(i, 0.5 + floorUV.getX(i) / 8.6, 0.5 + floorUV.getY(i) / 8.6);
+    }
     const hearth = new THREE.Mesh(
-      new THREE.CircleGeometry(4.2, 48),
-      new THREE.MeshStandardMaterial({ color: 0x6a5647, roughness: 0.9 }),
+      floorGeometry,
+      new THREE.MeshStandardMaterial({ map: hearthMap, bumpMap: hearthMap, bumpScale: 0.2, color: 0xffc196, roughness: 0.94 }),
     );
     hearth.rotation.x = -Math.PI / 2;
     hearth.position.set(0, 0.006, -10.6);
     hearth.receiveShadow = true;
     oven.add(hearth);
 
-    const logMat = new THREE.MeshStandardMaterial({ color: 0x0c0705, roughness: 1, emissive: 0xff4a12, emissiveIntensity: 0.1 });
-    [[-2.5, 0.2, -12.3, 0.5], [-1.7, 0.2, -12.9, -0.4], [-2.1, 0.52, -12.6, 1.2]].forEach(([x, y, z, r]) => {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 1.7, 10), logMat);
-      log.rotation.set(Math.PI / 2, 0, r);
-      log.position.set(x, y, z);
-      oven.add(log);
-    });
-    oven.userData.logMat = logMat;
   }
 
-  const flameMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uLevel: { value: 0.3 } },
-    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-      precision highp float;
-      varying vec2 vUv;
-      uniform float uTime, uLevel;
-      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n(vec2 p) {
-        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-      }
-      float fbm(vec2 p) { return 0.5 * n(p) + 0.25 * n(p * 2.03) + 0.125 * n(p * 4.01); }
-      void main() {
-        float x = (vUv.x - 0.5) * 2.0;
-        float f = fbm(vec2(vUv.x * 4.0, vUv.y * 2.6 - uTime * 1.7));
-        float body = (1.0 - vUv.y) * (1.0 + 0.55 * uLevel) - x * x * 1.15 + (f - 0.45) * 1.15 - 0.42;
-        float a = smoothstep(0.0, 0.45, body);
-        vec3 col = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.8, 0.36), smoothstep(0.15, 0.9, body));
-        gl_FragColor = vec4(col * a * (0.45 + uLevel), a);
-      }`,
-  });
-  [[-2.1, 1.55, -12.5, 3.6, 3.1, 0.55], [-0.6, 1.2, -13.4, 2.6, 2.4, 0.2]].forEach(([x, y, z, w, h, ry]) => {
-    const flame = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flameMat);
-    flame.position.set(x, y, z);
-    flame.rotation.y = ry;
-    oven.add(flame);
-  });
-
   const puff = puffTexture();
-  const ember = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: 0xff6a1c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
-  ember.scale.set(9, 6, 1);
-  ember.position.set(-0.6, 1.3, -11.6);
-  oven.add(ember);
+  const burn = createHearth(oven, compact, seeded(31), puff);
 
   // Mise en place
   const props = new THREE.Group();
   scene.add(props);
+  // Keep the centre lane clear for the full width of the peel, including the empty return.
+  const rightTray = new THREE.Group();
+  props.add(rightTray);
   const shadowed = (mesh) => {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
   };
 
+  const layer = document.querySelector('[data-touches]');
+  const touches = layer && createTouches(layer, camera);
+  const phase = (name, duration) => touches ? touches.phase(name, duration) : 1;
   const glass = new THREE.Group();
-  const GLASS_HOME = [-3.15, 0, -0.9];
+  const GLASS_HOME = [-1.25, 0, -2.65];
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xd6e8f0, transparent: true, opacity: 0.26, roughness: 0.04, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 2.2 });
   const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.36, 1.05, 36, 1, true).translate(0, 0.525, 0), glassMat);
   const tumblerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.07, 36).translate(0, 0.035, 0), glassMat);
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9ccbe0, transparent: true, opacity: 0.55, roughness: 0.05, depthWrite: false, envMapIntensity: 1.6 });
+  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9ccbe0, emissive: 0x24465f, transparent: true, opacity: 0.72, roughness: 0.05, depthWrite: false, envMapIntensity: 1.6 });
   const water = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.345, 0.82, 32).translate(0, 0.41, 0), waterMat);
   water.position.y = 0.07;
   glass.add(water, tumbler, tumblerBase);
@@ -648,11 +633,11 @@ export function createBench(canvas, { compact = false } = {}) {
   yeastPaper.rotation.set(-Math.PI / 2, 0, 0.5);
   yeastPaper.position.set(YEAST_HOME[0], 0.008, YEAST_HOME[2]);
   yeastPaper.receiveShadow = true;
-  props.add(yeastPaper);
+  rightTray.add(yeastPaper);
 
   const ceramic = new THREE.MeshStandardMaterial({ color: 0x46566a, roughness: 0.35, side: THREE.DoubleSide });
   const saltBowl = lathe([[0, 0.03], [0.3, 0.03], [0.5, 0.26], [0.46, 0.27], [0.28, 0.07], [0, 0.07]], ceramic);
-  const SALT_HOME = [-3.1, 0, 1.2];
+  const SALT_HOME = [-2.7, 0, 0.35];
   saltBowl.position.set(...SALT_HOME);
   props.add(saltBowl);
   const saltHeap = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12).scale(1, 0.36, 1), new THREE.MeshStandardMaterial({ color: 0xf6f4ef, roughness: 1 }));
@@ -679,37 +664,39 @@ export function createBench(canvas, { compact = false } = {}) {
 
   const tomatoMat = new THREE.MeshPhysicalMaterial({ color: 0xc4261a, roughness: 0.3, clearcoat: 0.3, envMapIntensity: 1 });
   const calyxMat = new THREE.MeshStandardMaterial({ color: 0x3d6a2c, roughness: 0.8 });
-  [[3.0, -2.5, 0.47], [3.8, -1.85, 0.4], [3.15, -3.45, 0.43]].forEach(([x, z, r], i) => {
+  const tomatoes = [[2.04, -2.9, 0.47], [2.91, -2.64, 0.4], [2.5, -3.72, 0.43]].map(([x, z, r], i) => {
     const t = shadowed(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20).scale(1, 0.86, 1), tomatoMat));
     t.position.set(x, r * 0.86, z);
     t.rotation.set(0.15 * i, i, 0.1);
-    props.add(t);
+    rightTray.add(t);
     const calyx = new THREE.Mesh(new THREE.ConeGeometry(r * 0.42, r * 0.12, 5), calyxMat);
     calyx.position.set(x, r * 1.72, z);
-    props.add(calyx);
+    rightTray.add(calyx);
+    return { fruit: t, calyx, r };
   });
 
   const dish = lathe([[0, 0.02], [0.5, 0.02], [0.82, 0.16], [0.8, 0.19], [0.48, 0.06], [0, 0.06]], ceramic);
-  dish.position.set(3.4, 0, -0.6);
-  props.add(dish);
+  dish.position.set(2.63, 0, -1.32);
+  rightTray.add(dish);
   const mozzMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f1e4, roughness: 0.42, clearcoat: 0.25, envMapIntensity: 1.2 });
   const mozzBall = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.46, 32, 20).scale(1, 0.84, 1), mozzMat));
-  mozzBall.position.set(3.4, 0.44, -0.6);
-  props.add(mozzBall);
+  mozzBall.position.set(dish.position.x, 0.44, dish.position.z);
+  rightTray.add(mozzBall);
 
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTexture(), roughness: 0.5, side: THREE.DoubleSide });
   const leafGeo = leafGeometry(0.62, 0.4);
-  [[3.75, 0.62, 0.3], [4.0, 0.42, 1.4], [3.55, 0.4, -0.9], [3.85, 0.95, 2.5]].forEach(([x, z, ry]) => {
+  const leaves = [[2.6, 0.34, 0.3], [2.94, 0.14, 1.4], [2.43, 0.04, -0.9], [2.87, 0.53, 2.5]].map(([x, z, ry]) => {
     const leaf = shadowed(new THREE.Mesh(leafGeo, leafMat));
     leaf.position.set(x, 0.03, z);
     leaf.rotation.y = ry;
-    props.add(leaf);
+    rightTray.add(leaf);
+    return { leaf, ry };
   });
 
   // The pizza: dough and everything that lands on it.
   const pizza = new THREE.Group();
   scene.add(pizza);
-  const dough = makeDough(compact ? 72 : 108);
+  const dough = makeDough(compact ? 72 : 108, pizzaMap);
   dough.mesh.position.y = 0.012; // clear of the dusting layer, or its thin edge fights for depth
   pizza.add(dough.mesh);
   const FLOUR = new THREE.Color(0xf6f2ea);
@@ -726,7 +713,11 @@ export function createBench(canvas, { compact = false } = {}) {
       p.setXY(i, x * k, y * k);
     }
   }
-  const sauce = new THREE.Mesh(sauceGeo, new THREE.MeshPhysicalMaterial({ map: sauceTexture(), bumpMap: grainTexture(), bumpScale: 2.5, roughness: 0.3, clearcoat: 0.4, envMapIntensity: 1.3 }));
+  const sauce = new THREE.Mesh(sauceGeo, new THREE.MeshPhysicalMaterial({
+    map: sauceTexture(), bumpMap: grainTexture(), bumpScale: 0.7, roughness: 0.45,
+    clearcoat: 0.15, envMapIntensity: 1.1, transparent: true,
+  }));
+  sauce.renderOrder = 1;
   sauce.rotation.x = -Math.PI / 2;
   sauce.position.y = 0.094;
   sauce.receiveShadow = true;
@@ -737,6 +728,8 @@ export function createBench(canvas, { compact = false } = {}) {
   const rnd = seeded(77);
   const pieces = [[0, 0], [0.95, 0.3], [-0.85, 0.55], [0.25, -1.0], [-0.55, -0.75], [1.05, -0.75], [-1.2, -0.2], [0.3, 1.1], [-0.45, 1.25]].map(([x, z], i) => {
     const mesh = shadowed(new THREE.Mesh(lump(0.27, 3, 0.5, i * 3.1), mozzMat.clone()));
+    mesh.material.transparent = true;
+    mesh.renderOrder = 2;
     pizza.add(mesh);
     return { mesh, x, z, turn: rnd() * 6, size: 0.85 + rnd() * 0.4 };
   });
@@ -756,18 +749,51 @@ export function createBench(canvas, { compact = false } = {}) {
   }));
   const oilGeo = new THREE.TubeGeometry(oilPath, 220, 0.015, 6, false);
   const oil = new THREE.Mesh(oilGeo, new THREE.MeshPhysicalMaterial({ color: 0xc79a12, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.85, envMapIntensity: 2.4 }));
+  oil.renderOrder = 3;
   const OIL_COUNT = oilGeo.index.count;
   pizza.add(oil);
 
   // Peel
   const peel = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.78 });
-  const blade = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.36, 0.06, 64), wood));
-  blade.position.y = 0.03;
-  const handle = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 6), wood));
-  handle.position.set(0, 0.03, 5.2);
+  const bladeRadius = 2.4, thickness = 0.055;
+  const blade = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(bladeRadius - 0.045, bladeRadius, thickness, 80), wood));
+  blade.position.y = thickness / 2;
+  // Broad shoulders blend into the blade before tapering to a rounded grip.
+  const grip = new THREE.Shape();
+  grip.moveTo(-0.65, 0);
+  grip.bezierCurveTo(-0.58, -0.22, -0.18, -0.28, -0.18, -0.87);
+  grip.lineTo(-0.14, -9.45);
+  grip.absarc(0, -9.45, 0.14, Math.PI, 2 * Math.PI, false);
+  grip.lineTo(0.18, -0.87);
+  grip.bezierCurveTo(0.18, -0.28, 0.58, -0.22, 0.65, 0);
+  grip.closePath();
+  const gripGeo = new THREE.ExtrudeGeometry(grip, { depth: 0.06, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 3 });
+  const gripUV = gripGeo.attributes.uv;
+  for (let i = 0; i < gripUV.count; i++) {
+    gripUV.setXY(i, 0.5 + gripUV.getX(i) / 5, 1 + gripUV.getY(i) / 10);
+  }
+  const handle = shadowed(new THREE.Mesh(gripGeo, wood));
+  handle.rotation.x = -Math.PI / 2 - 0.035;
+  handle.position.set(0, 0.015, 2.26);
   peel.add(blade, handle);
   scene.add(peel);
+
+  // Contact on the floor stays visible beyond the overhead lamp's shadow cone.
+  const occlusion = paint(128, (g, s) => {
+    const r = s / 2;
+    const shade = g.createRadialGradient(r, r, 0, r, r, r);
+    shade.addColorStop(0, '#000');
+    shade.addColorStop(0.74, '#000');
+    shade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, s, s);
+  });
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: occlusion, color: 0x000000, transparent: true, depthWrite: false,
+  }));
+  contact.rotation.x = -Math.PI / 2;
+  scene.add(contact);
 
   // Air: flour in the lamp, steam off the crust.
   const MOTES = compact ? 90 : 170;
@@ -785,6 +811,34 @@ export function createBench(canvas, { compact = false } = {}) {
     scene.add(s);
     return s;
   });
+  // Reuse a small particle buffer per material. Hidden bursts cost no draw calls.
+  function burst(color, size, spread, rise, fall) {
+    const positions = new THREE.BufferAttribute(new Float32Array(32 * 3), 3);
+    const geometry = new THREE.BufferGeometry().setAttribute('position', positions);
+    const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+      color, size, map: puff, transparent: true, depthWrite: false,
+    }));
+    points.frustumCulled = false;
+    scene.add(points);
+    return (t, x, y, z) => {
+      points.visible = t < 1;
+      if (!points.visible) return;
+      points.position.set(x, y, z);
+      points.material.opacity = 1 - t * t;
+      for (let i = 0; i < positions.count; i++) {
+        const [a, b, c] = moteSeed[i];
+        const r = spread * (0.25 + a) * t;
+        const h = t * (rise * (0.6 + b) - fall * t);
+        positions.setXYZ(i, r * Math.cos(c * 6.28), h, r * Math.sin(c * 6.28));
+      }
+      positions.needsUpdate = true;
+    };
+  }
+  const splash = touches && burst(0xbdeaff, 0.32, 1.35, 3.2, 4.6);
+  const flour = touches && burst(0xfff6df, 0.65, 1.7, 2.2, 1.5);
+  const salt = touches && burst(0xffffff, 0.16, 0.9, 3.3, 4.8);
+  const sparks = touches && burst(0xffb55e, 0.25, 1.6, 2.7, 0.3);
+  const glassCenter = new THREE.Vector3();
 
   const CAMERA = [
     [0.0, [0, 7.4, 9.0, 0, 0.2, -0.5]],
@@ -822,6 +876,7 @@ export function createBench(canvas, { compact = false } = {}) {
   // T: scene time. clock: seconds, for the loops. shiftX/shiftY: move the subject by that share of the viewport.
   function draw(T, clock, shiftX = 0, shiftY = 0) {
     resize();
+    touches?.begin(clock, width, height);
 
     // Dough
     const f = key(T, SHAPE);
@@ -835,11 +890,25 @@ export function createBench(canvas, { compact = false } = {}) {
     const beat = Math.sin((T - 1.35) * Math.PI * 2 * 5);
     dough.mesh.scale.set(1 + 0.2 * knead * beat, 1 - 0.1 * knead * Math.abs(beat), 1 - 0.17 * knead * beat);
     dough.mesh.rotation.y = span(T, 1.3, 2.0) * 4.2 + span(T, 3.2, 3.9) * 1.6;
+    const press = pulse(phase('dough', 0.62));
+    dough.mesh.scale.multiply(tmp.scale.set(1 + press * 0.13, 1 - press * 0.34, 1 + press * 0.13));
+    const turn = pulse(phase('pizza', 1.25));
+    pizza.rotation.y = turn * 0.48;
 
     // Water, yeast, salt
+    const cleared = span(T, 4.86, 5.19);
+    const firstTomato = tomatoes[0];
+    rightTray.position.x = cleared * (bladeRadius + 0.3 - (firstTomato.fruit.position.x - firstTomato.r));
+    saltBowl.position.x = saltHeap.position.x = SALT_HOME[0] - 0.52 * cleared;
     const lift = span(T, 0.5, 0.72) * (1 - span(T, 1.0, 1.22));
-    glass.position.set(lerp(GLASS_HOME[0], -1.3, lift), lerp(0, 1.95, lift), lerp(GLASS_HOME[2], 0.05, lift));
+    const empty = span(T, 0.78, 0.98);
+    glass.position.set(lerp(lerp(GLASS_HOME[0], -3.48, empty), -1.3, lift), 1.95 * lift, lerp(lerp(GLASS_HOME[2], -1.5, empty), 0.05, lift));
     glass.rotation.z = -1.78 * span(T, 0.62, 0.78) * (1 - span(T, 0.98, 1.12));
+    const rock = phase('glass', 0.85);
+    const slosh = Math.sin(rock * Math.PI * 5) * (1 - rock) ** 2;
+    glass.rotation.z += slosh * 0.36;
+    glass.position.y += Math.abs(slosh) * 0.16;
+    water.rotation.z = -slosh * 0.19;
     const level = 1 - 0.96 * span(T, 0.74, 0.99);
     water.scale.set(1, Math.max(level, 0.02), 1);
     water.visible = level > 0.05;
@@ -852,12 +921,16 @@ export function createBench(canvas, { compact = false } = {}) {
     puddle.scale.setScalar(Math.max(0.001, 0.95 * pool));
     puddle.position.set(0, 0.075 + 0.05 * pool, 0);
     puddle.material.opacity = 0.6 * (1 - span(T, 1.0, 1.28));
+    const ripple = pulse(phase('water', 0.72));
+    puddle.scale.multiplyScalar(1 + 0.18 * ripple);
+    stream.scale.x = stream.scale.z = 1 + 1.8 * ripple;
 
     const hop = ramp(T, 0.8, 1.0);
     yeast.visible = hop < 1;
     yeast.position.set(lerp(YEAST_HOME[0], 0.25, smooth(hop)), lerp(YEAST_HOME[1], 0.3, hop) + 1.7 * Math.sin(Math.PI * hop), lerp(YEAST_HOME[2], 0.2, smooth(hop)));
     yeast.rotation.set(hop * 5, 0.5 + hop * 3, 0);
     yeast.scale.setScalar(1 - span(hop, 0.75, 1));
+    yeast.position.y += pulse(phase('yeast', 0.65)) * 0.85;
 
     for (let i = 0; i < GRAINS; i++) {
       const p = ramp(T, 0.88 + i * 0.008, 1.04 + i * 0.008);
@@ -869,9 +942,40 @@ export function createBench(canvas, { compact = false } = {}) {
     }
     grains.instanceMatrix.needsUpdate = true;
 
+    if (touches) {
+      const pop = pulse(phase('bottle', 0.72));
+      cork.position.y = 1.88 + pop * 0.86;
+      cork.rotation.z = pop * 1.3;
+      const bounce = phase('tomato', 0.85);
+      tomatoes.forEach(({ fruit, calyx, r }, i) => {
+        const lift = pulse(ramp(bounce, 0.12 * i, 0.74 + 0.12 * i)) * 0.8;
+        fruit.position.y = r * 0.86 + lift;
+        calyx.position.y = r * 1.72 + lift;
+      });
+      const squeeze = pulse(phase('cheese', 0.55));
+      mozzBall.scale.set(1 + squeeze * 0.22, 1 - squeeze * 0.38, 1 + squeeze * 0.22);
+      mozzBall.position.y = 0.44 - squeeze * 0.14;
+      const breeze = phase('basil', 1.1);
+      leaves.forEach(({ leaf, ry }, i) => {
+        const up = pulse(ramp(breeze, i * 0.06, 0.8 + i * 0.06));
+        leaf.position.y = 0.03 + up * (0.6 + 0.16 * i);
+        leaf.rotation.set(up * 0.65, ry + up * 1.8, 0);
+      });
+      if (stream.visible || puddle.visible) {
+        splash(phase('water', 0.72), 0, 0.18, 0);
+      } else {
+        splash(water.visible ? rock : 1, glass.position.x, glass.position.y + 0.9, glass.position.z);
+      }
+      flour(T < 1.3 ? phase('flour', 0.94) : 1, 0, lerp(1, 0.36, span(T, 0.2, 0.6)), 0);
+      salt(phase('salt', 0.7), saltHeap.position.x, 0.26, saltHeap.position.z);
+      sparks(phase('oven', 1.35), -1.48, 0.55, -12.8);
+    }
+
     // Toppings
     const spread = span(T, 3.92, 4.3);
-    sauce.visible = spread > 0;
+    const melt = span(bake, 0.15, 0.9);
+    sauce.visible = spread > 0 && melt < 1;
+    sauce.material.opacity = 1 - melt;
     sauce.scale.setScalar(Math.max(0.001, 1.6 * spread));
     sauce.rotation.z = (1 - spread) * 2.4;
     sauce.material.color.lerpColors(SAUCE, SAUCE_BAKED, bake);
@@ -879,8 +983,9 @@ export function createBench(canvas, { compact = false } = {}) {
     pieces.forEach((piece, i) => {
       const p = ramp(T, 4.3 + i * 0.035, 4.46 + i * 0.035);
       const m = piece.mesh;
-      m.visible = p > 0;
-      const melt = span(bake, 0.15, 0.9);
+      m.visible = p > 0 && melt < 1;
+      m.material.opacity = 1 - melt;
+      m.castShadow = melt < 0.65;
       const flat = lerp(0.56, 0.2, melt), wide = piece.size * lerp(1, 1.45, melt);
       m.scale.set(wide, flat * piece.size, wide);
       m.position.set(piece.x, lerp(4.6, 0.1 + 0.27 * flat * piece.size * 0.6, p * p), piece.z);
@@ -894,36 +999,44 @@ export function createBench(canvas, { compact = false } = {}) {
       const m = leaf.mesh;
       m.visible = p > 0;
       const q = outCubic(p);
-      m.position.set(leaf.x + Math.sin(p * 7 + i) * 0.5 * (1 - q), lerp(3.6, 0.2, q), leaf.z + Math.cos(p * 6 + i * 2) * 0.4 * (1 - q));
-      m.rotation.set((1 - q) * 2.6 + 0.12, leaf.ry + (1 - q) * 4, (1 - q) * 1.8 - 0.08);
+      m.position.set(leaf.x + Math.sin(p * 7 + i) * 0.5 * (1 - q), lerp(3.6, 0.19 - 0.095 * melt, q), leaf.z + Math.cos(p * 6 + i * 2) * 0.4 * (1 - q));
+      m.rotation.set((1 - q) * 2.6 + 0.12 - 0.09 * melt, leaf.ry + (1 - q) * 4, (1 - q) * 1.8 - 0.08 + 0.06 * melt);
       m.scale.setScalar(lerp(1, 0.86, bake));
       m.material.color.lerpColors(LEAF, LEAF_BAKED, bake);
     });
 
     const drizzle = ramp(T, 4.86, 5.0);
-    oil.visible = drizzle > 0;
+    oil.visible = drizzle > 0 && melt < 1;
+    oil.material.opacity = 0.85 * (1 - melt);
     oilGeo.setDrawRange(0, Math.floor((OIL_COUNT * drizzle) / 3) * 3);
 
     // Peel and the trip to the oven
-    const DEEP = -9.9;
-    const travel = lerp(0, DEEP, span(T, 5.45, 5.9)) + lerp(0, -DEEP, span(T, 6.9, 7.3));
-    const onPeel = span(T, 5.3, 5.45) * (1 - span(T, 5.92, 6.0)) + span(T, 6.82, 6.9);
-    pizza.position.set(0, 0.065 * onPeel, travel);
-    let peelZ = lerp(13, 0, span(T, 5.2, 5.45)) + travel;
-    if (T > 5.9 && T < 6.9) peelZ = lerp(DEEP, 1.5, span(T, 5.9, 6.1)) + lerp(0, DEEP - 1.5, span(T, 6.72, 6.9));
-    peel.position.set(0, 0, peelZ);
-    peel.visible = T > 5.15;
+    const deep = -9.9;
+    const inbound = span(T, 5.45, 5.9), outbound = span(T, 6.9, 7.3);
+    const travel = deep * (inbound - outbound);
+    // The blade slides in under the dough, backs all the way out during the bake,
+    // then slides in again. Its distance from the pizza sets the handoff in either direction.
+    const approach = 13 * (1 - span(T, 5.2, 5.45));
+    const withdraw = (13 - deep) * (span(T, 5.9, 6.14) - span(T, 6.66, 6.9));
+    const gap = approach + withdraw;
+    const supported = 1 - span(gap, bladeRadius + 2.28, bladeRadius + 2.92);
+    const liftPeel = 0.12 * Math.abs(Math.sin(Math.PI * (inbound + outbound)));
+    const deck = 0.01;
+    peel.position.set(0, deck + liftPeel, travel + gap);
+    peel.visible = peel.position.z < 13;
+    pizza.position.set(0, (thickness + deck + liftPeel) * supported, travel);
+    contact.visible = T > 3.5;
+    contact.position.set(0, 0.008, travel);
+    contact.scale.setScalar(5.05 + supported * 0.65 + liftPeel * 4);
+    contact.material.opacity = span(T, 3.5, 3.95) * (0.74 - liftPeel * 2);
 
     // Light: night, then the fire, then morning.
-    const heat = lerp(0.3, 1, span(T, 5.2, 6.0)) * lerp(1, 0.4, span(T, 7.0, 7.6));
+    const flare = pulse(phase('oven', 1.35));
+    const heat = lerp(0.3, 1, span(T, 5.2, 6.0)) * lerp(1, 0.4, span(T, 7.0, 7.6)) + flare * 0.85;
     const dawn = span(T, 6.95, 7.8);
-    const flicker = 0.86 + 0.14 * Math.sin(clock * 9.1) * Math.sin(clock * 5.3 + 1.7) + 0.05 * Math.sin(clock * 23);
-    fire.intensity = 60 * heat * flicker;
-    mouth.intensity = 14 * heat * flicker;
-    flameMat.uniforms.uTime.value = clock;
-    flameMat.uniforms.uLevel.value = heat;
-    ember.material.opacity = 0.25 + 0.45 * heat * flicker;
-    oven.userData.logMat.emissiveIntensity = 0.02 + 0.1 * heat * flicker;
+    const light = burn(clock, heat);
+    fire.intensity = 44 * light;
+    mouth.intensity = 9 * light;
 
     const sweep = span(T, 2.2, 3.0) * (1 - span(T, 3.0, 3.3));
     const angle = 1.0 - sweep * 2.3;
@@ -955,9 +1068,9 @@ export function createBench(canvas, { compact = false } = {}) {
         0.35 + phase * 3.6,
         travel + Math.sin(a) * r + Math.cos(phase * 3 + i * 2) * 0.3 * phase,
       );
-      const size = 0.8 + phase * 2.1;
-      s.scale.set(size, size * 1.6, 1);
-      s.material.opacity = vapour * 0.42 * Math.sin(Math.PI * phase) ** 1.4;
+      const size = (0.4 + phase * 1.4) * (1 + turn * 0.5);
+      s.scale.set(size, size * 2.2, 1);
+      s.material.opacity = vapour * (0.24 + turn * 0.23) * Math.sin(Math.PI * phase) ** 1.4;
       s.material.rotation = i + phase * 1.5;
     });
 
@@ -973,8 +1086,28 @@ export function createBench(canvas, { compact = false } = {}) {
     camera.setViewOffset(width, height, -shiftX * width, shiftY * height, width, height);
 
     renderer.render(scene, camera);
+    if (touches) {
+      const { place } = touches;
+      const fromAbove = (eye.y - aim.y) / eye.distanceTo(aim);
+      const ball = span(T, 1.05, 1.5) * (1 - span(T, 3.2, 3.6));
+      const diameter = 4.1 - ball * 1.55;
+      const doughHeight = Math.max(0.9, fromAbove * diameter + 0.32, ball * 2);
+      place('oven', 0, 1.45, -7, 5.4, 2.7);
+      place('flour', 0, 0.3, 0, 3.8, doughHeight, T < 1.3);
+      place('dough', 0, 0.15 + ball * 0.66, 0, diameter, doughHeight, T >= 1.3 && T < 3.92);
+      place('pizza', 0, 0.2, travel, diameter, doughHeight, T >= 3.92);
+      place('bottle', bottle.position.x, 0.92, bottle.position.z, 0.8, 2);
+      place('salt', saltHeap.position.x, 0.2, saltHeap.position.z, 1, 0.8);
+      place('yeast', yeast.position.x, yeast.position.y, yeast.position.z, 0.85, 0.85, yeast.visible);
+      place('tomato', rightTray.position.x + 2.48, 0.42, -3.08, 1.95, 1.6);
+      place('cheese', rightTray.position.x + dish.position.x, 0.36, dish.position.z, 1.45, 1.18);
+      place('basil', rightTray.position.x + 2.7, 0.12, 0.26, 1.15, 0.96);
+      glassCenter.set(0, 0.55, 0).applyMatrix4(glass.matrixWorld);
+      place('glass', glassCenter.x, glassCenter.y, glassCenter.z, 1.15 + lift * 0.4, 1.48);
+      place('water', -0.1, stream.visible ? 0.65 : 0.1, 0, 1.95, stream.visible ? 2 : 1.25, stream.visible || puddle.visible);
+    }
   }
 
   // Shaders compile off the main thread where the browser can: the page stays responsive until `ready`.
-  return { draw, ready: renderer.compileAsync(scene, camera) };
+  return { draw, ready: Promise.all([renderer.compileAsync(scene, camera), textures]) };
 }

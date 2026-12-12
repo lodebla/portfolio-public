@@ -155,6 +155,41 @@ html:not(.gl) .progress { display: none; }
 
 main, .foot { position: relative; z-index: 1; }
 
+/* Keep links and reading passages above the bench. Empty regions pass taps through. */
+.gl [data-touches] + main { pointer-events: none; }
+.gl [data-touches] + main :is(a, .tale > *, .finale > *, .hero__lead) { pointer-events: auto; }
+[data-touches] {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: clip;
+}
+[data-touch] {
+  position: absolute; top: 0; left: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--flour); cursor: pointer; pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-touch]:focus-visible { outline-offset: -2px; }
+[data-touch]:focus-visible::after {
+  content: attr(aria-label); position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); white-space: nowrap;
+  padding: 0.25rem 0.65rem; background: var(--night); border-radius: 1rem;
+  font: 500 0.875rem/1.4 var(--text);
+}
+.invite [data-touch="glass"]::before {
+  content: ""; position: absolute; inset: 0; margin: auto;
+  width: 1.1rem; height: 1.1rem; border: 1.5px solid var(--flour); border-radius: 50%;
+  animation: ripple 1.8s ease-out 3 forwards;
+}
+@keyframes ripple {
+  from { opacity: 0.95; transform: scale(0.35); }
+  to { opacity: 0; transform: scale(1.8); }
+}
+@media (hover: hover) {
+  [data-touch]:hover:not(:focus-visible)::after {
+    content: ""; position: absolute; inset: 0; margin: auto;
+    width: 0.65rem; height: 0.65rem; border: 1.5px solid var(--flour); border-radius: 50%;
+    background: rgba(var(--night-rgb), 0.45);
+  }
+}
+
 .hero {
   min-height: 100svh;
   display: flex; flex-direction: column; justify-content: flex-end;
