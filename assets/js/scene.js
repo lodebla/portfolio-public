@@ -7,6 +7,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTouches } from './touches.js';
 import { createHearth } from './fire.js';
+import { createPour } from './pour.js';
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const pulse = t => t >= 1 ? 0 : Math.sin(Math.PI * t) * (1 - t) * 1.7;
@@ -14,7 +15,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (t, a, b) => clamp01((t - a) / (b - a));
 const smooth = (x) => x * x * (3 - 2 * x);
 const span = (t, a, b) => smooth(ramp(t, a, b));
-const outCubic = (x) => 1 - Math.pow(1 - x, 3);
 
 // Piecewise keyframes [[t, value], …], eased between neighbours; value is a number or an array.
 function key(t, frames, easing = smooth) {
@@ -82,18 +82,18 @@ function surface(image, x = 1, y = x) {
 const dustTexture = () => paint(1024, (g, s) => {
   const rnd = seeded(5);
   const haze = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-  haze.addColorStop(0, 'rgba(244, 239, 230, 0.34)');
-  haze.addColorStop(0.45, 'rgba(244, 239, 230, 0.13)');
+  haze.addColorStop(0, 'rgba(244, 239, 230, 0.66)');
+  haze.addColorStop(0.5, 'rgba(244, 239, 230, 0.24)');
   haze.addColorStop(1, 'rgba(244, 239, 230, 0)');
   g.fillStyle = haze;
   g.fillRect(0, 0, s, s);
-  for (let i = 0; i < 16000; i++) {
+  for (let i = 0; i < 26000; i++) {
     const a = rnd() * Math.PI * 2;
-    const d = Math.pow(rnd(), 0.75) * s * 0.5;
+    const d = (0.25 + rnd() * 0.75) * s * 0.5;
     const fall = 1 - d / (s * 0.5);
     g.fillStyle = `rgba(250, 246, 238, ${fall * (0.15 + rnd() * 0.6)})`;
     g.beginPath();
-    g.arc(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 0.35 + rnd() * rnd() * 1.7, 0, 7);
+    g.arc(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 0.35 + rnd() ** 5 * 3, 0, 7);
     g.fill();
   }
 });
@@ -197,9 +197,12 @@ function profiles() {
     const s = top(v);
     return [2.05 * s, 0.05 * (1 - s) * (1 - s) + 0.58 * Math.exp(-(((s - 0.64) / 0.2) ** 2)) * (1 - s * s * s)];
   };
-  const ball = (radius, squash) => (v) => {
-    const phi = Math.PI * (v < TOP ? 0.72 * top(v) : 0.72 + 0.28 * under(v));
-    return [radius * Math.sin(phi), radius * squash * (Math.max(Math.cos(phi), -0.86) + 0.86)];
+  // Rounded shoulders roll into a broad, flat footprint rather than a sphere balanced on a point.
+  const cushion = (radius, height) => v => {
+    if (v >= TOP) return [radius * 0.905 * (1 - under(v)), 0];
+    const s = top(v);
+    const roll = span(s, 0.8, 1);
+    return [radius * (Math.sin(s * Math.PI / 2) - 0.095 * roll), height * Math.cos(s * Math.PI / 2) ** 0.84];
   };
   const disc = (radius, base, rim, rimAt, rimWidth) => (v) => {
     const bump = (s) => Math.exp(-(((s - rimAt) / rimWidth) ** 2));
@@ -218,10 +221,10 @@ function profiles() {
   return [
     mound,                              // 0 flour
     well,                               // 1 the well
-    ball(1.28, 0.6),                    // 2 shaggy mass
-    ball(1.1, 0.84),                    // 3 kneaded ball
-    ball(1.42, 0.78),                   // 4 risen
-    ball(1.75, 0.17),                   // 5 pressed
+    cushion(1.38, 0.63),                 // 2 shaggy mass
+    cushion(1.12, 0.96),                 // 3 kneaded dough
+    cushion(1.49, 1.18),                 // 4 risen
+    cushion(1.69, 0.41),                 // 5 pressed
     disc(2.05, 0.07, 0.17, 0.89, 0.09), // 6 stretched, with its cornicione
     disc(2.0, 0.06, 0.3, 0.87, 0.105),  // 7 baked
   ];
@@ -250,7 +253,7 @@ function makeDough(detail, bakedPizza) {
   for (let i = 0; i < cols; i++) {
     cos[i] = Math.cos((i / A) * Math.PI * 2);
     sin[i] = Math.sin((i / A) * Math.PI * 2);
-    sway[i] = noise3(cos[i] * 1.4 + 11, sin[i] * 1.4 + 5, 0.5) * 2 - 1;
+    sway[i] = noise3(cos[i] * 1.4 + 11, sin[i] * 1.4 + 5, 0.5) * 2 - 1 + 0.39 * Math.sin(i / A * Math.PI * 4);
   }
   for (let j = 0; j < rows; j++) {
     const v = j / V;
@@ -322,14 +325,25 @@ diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uPizza, vPizza).rgb, uBake);`
 
   const normal = () => geometry.attributes.normal.array;
   let last = '';
-  function shape(f, amp, rimAmp) {
-    const stamp = `${f.toFixed(4)}|${amp.toFixed(4)}|${rimAmp.toFixed(4)}`;
+  function shape(f, amp, rimAmp, work) {
+    const stamp = `${f.toFixed(4)}|${work.toFixed(4)}|${rimAmp.toFixed(4)}`;
     if (stamp === last) return;
     last = stamp;
     const k0 = Math.min(Math.floor(f), shapes.length - 1);
     const k1 = Math.min(k0 + 1, shapes.length - 1);
     const w = f - k0;
-    const loose = ramp(f, 4.6, 6) * 0.05;
+    const loose = 0.145 - 0.07 * span(f, 1, 3) - ramp(f, 4.6, 6) * 0.025;
+    // Two strokes. The heel presses away, then the far edge rolls back across the seam.
+    const stroke = work < 1 ? work : work - 1;
+    const pushAway = span(stroke, 0, 0.43) * (1 - span(stroke, 0.46, 0.92));
+    const fold = span(stroke, 0.38, 0.69) * (1 - span(stroke, 0.69, 1));
+    const seam = lerp(-0.88, 0.28, span(stroke, 0.42, 0.9));
+    const palm = lerp(0.55, -0.51, span(stroke, 0, 0.47));
+    const side = work < 1 ? -0.24 : 0.24;
+    const stretch = span(f, 4.05, 4.8) * (1 - span(f, 5.2, 6));
+    const fingerLine = 0.1 + 1.28 * ramp(f, 4.4, 5.9);
+    const gather = span(f, 1, 1.45) * (1 - span(f, 1.45, 2.4));
+    const resting = span(f, 2.45, 3) * (1 - span(f, 3, 4.6));
     for (let j = 0; j < rows; j++) {
       const r = lerp(shapes[k0].r[j], shapes[k1].r[j], w);
       const y = lerp(shapes[k0].y[j], shapes[k1].y[j], w);
@@ -338,9 +352,37 @@ diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uPizza, vPizza).rgb, uBake);`
         const n = j * cols + i;
         const push = grain[n] * amp * surface[j] + blister[n] * rimAmp * rim[n];
         const rr = (r + push * 0.55 * pole) * (1 + sway[i] * loose);
-        position[n * 3] = rr * cos[i];
-        position[n * 3 + 1] = Math.max(0, y + push * pole);
-        position[n * 3 + 2] = rr * sin[i];
+        let x = rr * cos[i], z = rr * sin[i];
+        let h = y + push * pole;
+        if (gather) {
+          // Draw loose flour inward in ridges, leaving the liquid visible between them.
+          const ridge = Math.sin(i / A * 10 * Math.PI + r * 2.4 + f * 3);
+          const drag = gather * pole * (0.13 + 0.1 * ridge);
+          x *= 1 - drag;
+          z *= 1 - drag;
+          h += drag * surface[j] * 0.64;
+        }
+        if (pushAway || fold) {
+          const heel = Math.exp(-2.2 * (x - side) ** 2 - 4.4 * (z - palm) ** 2);
+          const edge = z - seam - 0.22 * x * x;
+          const roll = 0.47 * Math.exp(-9 * (edge + 0.31) ** 2) - 0.31 * Math.exp(-32 * edge ** 2);
+          h *= 1 - pushAway * (0.16 + 0.5 * heel) + fold * roll;
+          z += pushAway * (0.21 * z - 0.32 - 0.12 * heel) + fold * 0.34 * (1 - Math.tanh(2 * edge));
+          x += pushAway * (0.12 * x - side * 0.3);
+        }
+        if (resting) {
+          const join = z + 0.25 + 0.17 * Math.sin(x * 3.8) - 0.25 * x;
+          h *= 1 + resting * (0.085 * x - 0.07 * Math.exp(-72 * join * join - 2 * x * x));
+        }
+        if (stretch && r < 1.65) {
+          const finger = Math.abs(x) - 0.36;
+          const grooves = Math.exp(-95 * (finger - 0.22 * Math.round(finger / 0.22)) ** 2);
+          const press = Math.exp(-18 * (z + fingerLine - 0.7 * x * x) ** 2 - 1.8 * x ** 4);
+          h *= 1 - stretch * press * (0.34 + 0.42 * grooves);
+        }
+        position[n * 3] = x;
+        position[n * 3 + 1] = Math.max(0, h);
+        position[n * 3 + 2] = z;
       }
     }
     geometry.attributes.position.needsUpdate = true;
@@ -389,14 +431,16 @@ function lump(radius, detail, wobble, seedOffset) {
 }
 
 function leafGeometry(length, width) {
-  const g = new THREE.PlaneGeometry(width, length, 6, 10);
+  const g = new THREE.PlaneGeometry(width, length, 12, 16);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const v = clamp01(p.getY(i) / length + 0.5); // 0 stem → 1 tip
     const side = p.getX(i) / (width * 0.5);
     const outline = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.8))), 0.75);
-    const x = side * outline * width * 0.5;
-    p.setXYZ(i, x, p.getY(i), 0.55 * x * x / width + 0.07 * Math.sin(v * Math.PI) * length - Math.abs(side) * 0.012);
+    const edge = Math.sin(v * 24 + side * 3);
+    const x = side * outline * width * (0.5 + 0.035 * edge);
+    const curl = width * (0.16 * Math.abs(side) + 0.05 * edge * side);
+    p.setXYZ(i, x + v * v * 0.075, p.getY(i), outline * (curl + 0.022) + v ** 4 * 0.065);
   }
   g.rotateX(-Math.PI / 2);
   g.computeVertexNormals();
@@ -609,22 +653,8 @@ export function createBench(canvas, { compact = false } = {}) {
   const layer = document.querySelector('[data-touches]');
   const touches = layer && createTouches(layer, camera);
   const phase = (name, duration) => touches ? touches.phase(name, duration) : 1;
-  const glass = new THREE.Group();
-  const GLASS_HOME = [-1.25, 0, -2.65];
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xd6e8f0, transparent: true, opacity: 0.26, roughness: 0.04, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 2.2 });
-  const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.36, 1.05, 36, 1, true).translate(0, 0.525, 0), glassMat);
-  const tumblerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.07, 36).translate(0, 0.035, 0), glassMat);
-  const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x9ccbe0, emissive: 0x24465f, transparent: true, opacity: 0.72, roughness: 0.05, depthWrite: false, envMapIntensity: 1.6 });
-  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.345, 0.82, 32).translate(0, 0.41, 0), waterMat);
-  water.position.y = 0.07;
-  glass.add(water, tumbler, tumblerBase);
-  tumbler.castShadow = true;
-  props.add(glass);
-  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1, 10).translate(0, -0.5, 0), waterMat);
-  props.add(stream);
-  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshPhysicalMaterial({ color: 0xa9cfdd, transparent: true, opacity: 0.6, roughness: 0.03, depthWrite: false, envMapIntensity: 1.8 }));
-  puddle.rotation.x = -Math.PI / 2;
-  props.add(puddle);
+  const pour = createPour(props);
+  const { glass, water, stream, puddle, hit } = pour;
 
   const yeast = shadowed(new THREE.Mesh(lump(0.34, 3, 0.16, 2).scale(1, 0.72, 1), new THREE.MeshStandardMaterial({ color: 0xcdb48c, roughness: 0.95 })));
   const YEAST_HOME = [2.85, 0.22, 1.35];
@@ -717,6 +747,25 @@ export function createBench(canvas, { compact = false } = {}) {
     map: sauceTexture(), bumpMap: grainTexture(), bumpScale: 0.7, roughness: 0.45,
     clearcoat: 0.15, envMapIntensity: 1.1, transparent: true,
   }));
+  // Trace the leading edge of a spoon around the dough, leaving the tomato behind it.
+  const sauceProgress = { value: 0 };
+  sauce.material.onBeforeCompile = shader => {
+    shader.uniforms.uSpread = sauceProgress;
+    shader.fragmentShader = `uniform float uSpread;
+    ` + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 p = vMapUv * 2.0 - 1.0;
+      float r = length(p);
+      float turns = uSpread * 3.2;
+      float angle = atan(p.y, p.x) / 6.283185;
+      float pass = floor(turns - angle) + angle;
+      float radius = max(0.0, pass / 3.2 + 0.18);
+      vec2 tip = uSpread * vec2(cos(turns * 6.283185), sin(turns * 6.283185));
+      float edge = min(r - radius, length(p - tip) - 0.18);
+      if (edge > 0.0 && r > smoothstep(0.82, 1.0, uSpread)) discard;
+      diffuseColor.rgb *= 0.95 + 0.05 * sin(20.1 * r - 6.283185 * angle);
+    `);
+  };
   sauce.renderOrder = 1;
   sauce.rotation.x = -Math.PI / 2;
   sauce.position.y = 0.094;
@@ -755,7 +804,7 @@ export function createBench(canvas, { compact = false } = {}) {
 
   // Peel
   const peel = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.78 });
+  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(), color: 0xbb8252, roughness: 0.78 });
   const bladeRadius = 2.4, thickness = 0.055;
   const blade = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(bladeRadius - 0.045, bladeRadius, thickness, 80), wood));
   blade.position.y = thickness / 2;
@@ -804,6 +853,18 @@ export function createBench(canvas, { compact = false } = {}) {
   const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ map: puff, size: 0.075, color: 0xffe4c2, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   motes.frustumCulled = false;
   scene.add(motes);
+  // The flour starts falling before the peel clears the frame. Fixed birth times
+  // keep every grain on its trajectory when the visitor scrolls backwards.
+  const rain = new THREE.BufferAttribute(new Float32Array((compact ? 850 : 1800) * 3), 3);
+  const shower = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', rain),
+    new THREE.PointsMaterial({ map: puff, size: 0.12, color: 0xfff3d9, transparent: true, depthWrite: false }));
+  shower.frustumCulled = false;
+  scene.add(shower);
+  const grainsOfFlour = Array.from({ length: rain.count }, (_, i) => {
+    const theta = hash3(i, 2, 6) * Math.PI * 2;
+    const radius = hash3(i, 5, 3) ** 2;
+    return [hash3(i, 4, 8), radius * Math.cos(theta), radius * Math.sin(theta)];
+  });
 
   const STEAM = 14;
   const steam = Array.from({ length: STEAM }, () => {
@@ -840,24 +901,27 @@ export function createBench(canvas, { compact = false } = {}) {
   const sparks = touches && burst(0xffb55e, 0.25, 1.6, 2.7, 0.3);
   const glassCenter = new THREE.Vector3();
 
+  // The peel exits along its handle while the camera cranes up to the worktop.
   const CAMERA = [
-    [0.0, [0, 7.4, 9.0, 0, 0.2, -0.5]],
-    [0.6, [0, 5.7, 6.6, 0, 0.3, 0]],
-    [1.9, [1.2, 4.3, 5.9, 0, 0.5, 0]],
-    [2.2, [3.4, 2.5, 5.5, 0, 0.8, 0]],
-    [3.0, [-2.7, 2.9, 5.7, 0, 0.9, 0]],
-    [3.3, [-1.0, 5.6, 5.2, 0, 0.4, 0]],
+    [-1, [1.65, 3.42, 8.1, 0, 1.02, 0]],
+    [0, [0.1, 6.65, 8.25, 0, 0.2, -0.5]],
+    [0.7, [-0.38, 5.3, 5.9, -0.23, 0.48, 0]],
+    [1.16, [0.2, 5.65, 4.7, -0.13, 0.35, 0]],
+    [1.63, [0.94, 4.4, 4.95, 0, 0.19, -0.14]],
+    [1.9, [1.45, 3.35, 5.1, 0, 0.34, 0]],
+    [2.2, [1.8, 2.57, 5.1, 0, 0.4, 0]],
+    [3.0, [-1.6, 2.4, 5.4, 0, 0.47, 0]],
     [3.9, [0, 8.4, 2.9, 0, 0, -0.1]],
     [5.0, [0.9, 6.4, 5.0, 0, 0.1, 0]],
     [5.3, [0, 3.6, 7.6, 0, 0.5, -3]],
     [5.9, [0, 2.7, 0.6, 0, 0.7, -9.6]],
     [6.05, [0, 2.4, -0.9, 0, 0.6, -9.8]],
-    [6.8, [0.45, 2.0, -2.5, 0, 0.5, -9.8]],
-    [7.3, [2.3, 3.7, 6.3, 0, 0.3, 0]],
-    [8.0, [-2.5, 3.1, 5.8, 0, 0.5, 0]],
+    [6.8, [0.35, 1.85, -2.35, 0, 0.5, -9.8]],
+    [7.3, [0.86, 3.35, 6.65, 0, 0.3, 0]],
+    [8.0, [-1.6, 3.95, 6.3, 0, 0.4, 0]],
   ];
-  const SHAPE = [[0.2, 0], [0.6, 1], [1.0, 1], [1.4, 2], [1.9, 3], [2.2, 3], [3.0, 4], [3.2, 4], [3.5, 5], [3.9, 6], [6.05, 6], [6.7, 7]];
-  const LUMPS = [[0, 0.035], [1, 0.04], [2, 0.17], [3, 0.022], [4, 0.012], [7, 0.012]];
+  const SHAPE = [[0.2, 0], [0.6, 1], [1.075, 1], [1.35, 2], [1.97, 3], [2.2, 3], [3, 4], [3.2, 4], [3.5, 5], [3.9, 6], [6.05, 6], [6.7, 7]];
+  const LUMPS = [[0, 0.19], [1, 0.105], [2, 0.24], [3, 0.084], [4, 0.046], [6, 0.009], [7, 0.012]];
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   const tmp = new THREE.Object3D();
@@ -877,19 +941,33 @@ export function createBench(canvas, { compact = false } = {}) {
   function draw(T, clock, shiftX = 0, shiftY = 0) {
     resize();
     touches?.begin(clock, width, height);
+    const shot = T;
+    const opening = 1 - span(shot, -1, 0);
+    const cover = shot < -0.38;
+    const exit = span(shot, -0.85, -0.38);
+    const offset = cover ? 9 * exit * exit : 0;
+    const arrival = span(shot, -0.38, -0.02);
+    const dust = span(shot, -0.58, -0.25);
+    const enter = (1 - arrival) ** 2 * 7;
+    T = cover ? 8 : Math.max(0, shot);
+    props.visible = !cover;
+    props.position.x = -enter;
+    dusting.visible = dust > 0;
+    dusting.material.opacity = dust;
 
     // Dough
     const f = key(T, SHAPE);
     const bake = span(T, 6.05, 6.75);
-    dough.shape(f, key(f, LUMPS, (x) => x), bake * 0.075);
+    const work = 2 * ramp(T, 1.32, 1.96);
+    dough.shape(f, key(f, LUMPS, (x) => x), bake * 0.075, work);
     dough.bake.value = bake;
     dough.material.color.lerpColors(FLOUR, DOUGH, ramp(f, 1, 2));
     dough.material.roughness = lerp(1, 0.72, ramp(f, 1.2, 3));
     dough.material.bumpScale = lerp(1.4, 0.5, ramp(f, 1, 2.6));
-    const knead = Math.sin(Math.PI * ramp(T, 1.35, 1.95));
-    const beat = Math.sin((T - 1.35) * Math.PI * 2 * 5);
-    dough.mesh.scale.set(1 + 0.2 * knead * beat, 1 - 0.1 * knead * Math.abs(beat), 1 - 0.17 * knead * beat);
-    dough.mesh.rotation.y = span(T, 1.3, 2.0) * 4.2 + span(T, 3.2, 3.9) * 1.6;
+    const mound = cover ? 1 : span(shot, -0.38, 0.09);
+    dough.mesh.visible = mound > 0;
+    dough.mesh.scale.set(Math.sqrt(mound), mound, Math.sqrt(mound));
+    dough.mesh.rotation.y = 0.68 * span(T, 1.59, 1.7) + 0.6 * span(T, 1.92, 2.08) + 0.6 * span(T, 3.2, 3.9);
     const press = pulse(phase('dough', 0.62));
     dough.mesh.scale.multiply(tmp.scale.set(1 + press * 0.13, 1 - press * 0.34, 1 + press * 0.13));
     const turn = pulse(phase('pizza', 1.25));
@@ -898,37 +976,16 @@ export function createBench(canvas, { compact = false } = {}) {
     // Water, yeast, salt
     const cleared = span(T, 4.86, 5.19);
     const firstTomato = tomatoes[0];
-    rightTray.position.x = cleared * (bladeRadius + 0.3 - (firstTomato.fruit.position.x - firstTomato.r));
+    rightTray.position.x = 2 * enter + cleared * (bladeRadius + 0.3 - (firstTomato.fruit.position.x - firstTomato.r));
     saltBowl.position.x = saltHeap.position.x = SALT_HOME[0] - 0.52 * cleared;
-    const lift = span(T, 0.5, 0.72) * (1 - span(T, 1.0, 1.22));
-    const empty = span(T, 0.78, 0.98);
-    glass.position.set(lerp(lerp(GLASS_HOME[0], -3.48, empty), -1.3, lift), 1.95 * lift, lerp(lerp(GLASS_HOME[2], -1.5, empty), 0.05, lift));
-    glass.rotation.z = -1.78 * span(T, 0.62, 0.78) * (1 - span(T, 0.98, 1.12));
-    const rock = phase('glass', 0.85);
-    const slosh = Math.sin(rock * Math.PI * 5) * (1 - rock) ** 2;
-    glass.rotation.z += slosh * 0.36;
-    glass.position.y += Math.abs(slosh) * 0.16;
-    water.rotation.z = -slosh * 0.19;
-    const level = 1 - 0.96 * span(T, 0.74, 0.99);
-    water.scale.set(1, Math.max(level, 0.02), 1);
-    water.visible = level > 0.05;
-    const flowing = ramp(T, 0.73, 0.79), drained = ramp(T, 0.95, 1.01);
-    stream.visible = flowing > 0 && drained < 1;
-    stream.position.set(-0.36, lerp(1.38, 0.06, drained), 0.05);
-    stream.scale.set(1, Math.max(0.001, 1.32 * flowing * (1 - drained)), 1);
-    const pool = span(T, 0.76, 1.0);
-    puddle.visible = pool > 0 && T < 1.3;
-    puddle.scale.setScalar(Math.max(0.001, 0.95 * pool));
-    puddle.position.set(0, 0.075 + 0.05 * pool, 0);
-    puddle.material.opacity = 0.6 * (1 - span(T, 1.0, 1.28));
     const ripple = pulse(phase('water', 0.72));
-    puddle.scale.multiplyScalar(1 + 0.18 * ripple);
-    stream.scale.x = stream.scale.z = 1 + 1.8 * ripple;
-
-    const hop = ramp(T, 0.8, 1.0);
+    const rock = phase('glass', 0.85);
+    const lift = pour.draw(T, rock, ripple);
+    const hop = ramp(T, 0.95, 1.14);
     yeast.visible = hop < 1;
     yeast.position.set(lerp(YEAST_HOME[0], 0.25, smooth(hop)), lerp(YEAST_HOME[1], 0.3, hop) + 1.7 * Math.sin(Math.PI * hop), lerp(YEAST_HOME[2], 0.2, smooth(hop)));
-    yeast.rotation.set(hop * 5, 0.5 + hop * 3, 0);
+    yeast.position.x += 2 * enter;
+    yeast.rotation.set(hop * 2, 0.5 + hop, 0);
     yeast.scale.setScalar(1 - span(hop, 0.75, 1));
     yeast.position.y += pulse(phase('yeast', 0.65)) * 0.85;
 
@@ -962,34 +1019,34 @@ export function createBench(canvas, { compact = false } = {}) {
         leaf.rotation.set(up * 0.65, ry + up * 1.8, 0);
       });
       if (stream.visible || puddle.visible) {
-        splash(phase('water', 0.72), 0, 0.18, 0);
+        splash(phase('water', 0.72), hit.x, hit.y, hit.z);
       } else {
         splash(water.visible ? rock : 1, glass.position.x, glass.position.y + 0.9, glass.position.z);
       }
       flour(T < 1.3 ? phase('flour', 0.94) : 1, 0, lerp(1, 0.36, span(T, 0.2, 0.6)), 0);
-      salt(phase('salt', 0.7), saltHeap.position.x, 0.26, saltHeap.position.z);
+      salt(cover ? 1 : phase('salt', 0.7), saltHeap.position.x, 0.26, saltHeap.position.z);
       sparks(phase('oven', 1.35), -1.48, 0.55, -12.8);
     }
 
     // Toppings
     const spread = span(T, 3.92, 4.3);
+    sauceProgress.value = spread;
     const melt = span(bake, 0.15, 0.9);
     sauce.visible = spread > 0 && melt < 1;
     sauce.material.opacity = 1 - melt;
-    sauce.scale.setScalar(Math.max(0.001, 1.6 * spread));
-    sauce.rotation.z = (1 - spread) * 2.4;
+    sauce.scale.setScalar(1.6 * span(spread, 0, 0.08));
     sauce.material.color.lerpColors(SAUCE, SAUCE_BAKED, bake);
 
     pieces.forEach((piece, i) => {
-      const p = ramp(T, 4.3 + i * 0.035, 4.46 + i * 0.035);
+      const p = ramp(T, 4.26 + i * 0.034, 4.405 + i * 0.034);
       const m = piece.mesh;
       m.visible = p > 0 && melt < 1;
-      m.material.opacity = 1 - melt;
+      m.material.opacity = (1 - melt) * span(p, 0, 0.24);
       m.castShadow = melt < 0.65;
-      const flat = lerp(0.56, 0.2, melt), wide = piece.size * lerp(1, 1.45, melt);
-      m.scale.set(wide, flat * piece.size, wide);
-      m.position.set(piece.x, lerp(4.6, 0.1 + 0.27 * flat * piece.size * 0.6, p * p), piece.z);
-      m.rotation.set((1 - p) * 2, piece.turn + (1 - p) * 3, 0);
+      const flat = lerp(0.37, 0.17, melt), wide = piece.size * lerp(0.92, 1.4, melt);
+      m.scale.set(wide, flat * piece.size, wide * (0.72 + (i % 3) * 0.14));
+      m.position.set(piece.x + 1.8 * (1 - p), lerp(2.6, 0.1 + 0.27 * flat * piece.size * 0.6, p * p), piece.z - 1.2 * (1 - p));
+      m.rotation.set((1 - p) * 1.2, piece.turn + (1 - p) * 2, 0);
       m.material.color.lerpColors(MOZZ, MOZZ_BAKED, melt);
       m.material.roughness = lerp(0.42, 0.26, melt);
     });
@@ -998,10 +1055,10 @@ export function createBench(canvas, { compact = false } = {}) {
       const p = ramp(T, 4.66 + i * 0.04, 4.86 + i * 0.04);
       const m = leaf.mesh;
       m.visible = p > 0;
-      const q = outCubic(p);
+      const q = smooth(p);
       m.position.set(leaf.x + Math.sin(p * 7 + i) * 0.5 * (1 - q), lerp(3.6, 0.19 - 0.095 * melt, q), leaf.z + Math.cos(p * 6 + i * 2) * 0.4 * (1 - q));
       m.rotation.set((1 - q) * 2.6 + 0.12 - 0.09 * melt, leaf.ry + (1 - q) * 4, (1 - q) * 1.8 - 0.08 + 0.06 * melt);
-      m.scale.setScalar(lerp(1, 0.86, bake));
+      m.scale.setScalar(lerp(1, 0.86, bake) * span(p, 0, 0.23));
       m.material.color.lerpColors(LEAF, LEAF_BAKED, bake);
     });
 
@@ -1021,32 +1078,55 @@ export function createBench(canvas, { compact = false } = {}) {
     const gap = approach + withdraw;
     const supported = 1 - span(gap, bladeRadius + 2.28, bladeRadius + 2.92);
     const liftPeel = 0.12 * Math.abs(Math.sin(Math.PI * (inbound + outbound)));
-    const deck = 0.01;
-    peel.position.set(0, deck + liftPeel, travel + gap);
+    const deck = cover ? 0.48 : 0.01;
+    peel.rotation.y = cover ? 0.76 : 0;
+    peel.position.set(offset, deck + liftPeel + offset * 0.035, travel + gap + offset * 0.24);
     peel.visible = peel.position.z < 13;
-    pizza.position.set(0, (thickness + deck + liftPeel) * supported, travel);
-    contact.visible = T > 3.5;
-    contact.position.set(0, 0.008, travel);
-    contact.scale.setScalar(5.05 + supported * 0.65 + liftPeel * 4);
-    contact.material.opacity = span(T, 3.5, 3.95) * (0.74 - liftPeel * 2);
+    pizza.position.set(offset, (thickness + deck + liftPeel) * supported + offset * 0.035, travel + offset * 0.24);
+    contact.visible = T > 1.25;
+    contact.position.set(offset, 0.008, pizza.position.z);
+    contact.scale.setScalar(lerp(2.7, 5.05, span(f, 3, 6)) + supported * 0.65 + liftPeel * 4);
+    contact.material.opacity = cover ? 0.55 : span(T, 1.25, 1.48) * (0.72 - liftPeel * 2);
 
     // Light: night, then the fire, then morning.
     const flare = pulse(phase('oven', 1.35));
-    const heat = lerp(0.3, 1, span(T, 5.2, 6.0)) * lerp(1, 0.4, span(T, 7.0, 7.6)) + flare * 0.85;
-    const dawn = span(T, 6.95, 7.8);
-    const light = burn(clock, heat);
+    const heat = lerp(0.3, 1, span(T, 5.2, 6.0)) * lerp(1, 0.4, span(T, 7.0, 7.6));
+    const dawn = cover ? 0 : span(T, 6.95, 7.8);
+    const light = burn(clock, lerp(cover ? 0.3 : heat, 1.15, opening) + flare * 0.85);
     fire.intensity = 44 * light;
-    mouth.intensity = 9 * light;
+    mouth.intensity = lerp(9, 38, opening) * light;
 
     const sweep = span(T, 2.2, 3.0) * (1 - span(T, 3.0, 3.3));
-    const angle = 1.0 - sweep * 2.3;
+    const angle = lerp(1.0 - sweep * 1.7, 2.45, opening);
     lamp.position.set(Math.sin(angle) * 6.2, 8.6, Math.cos(angle) * 6.2);
     lamp.color.setRGB(1, lerp(0.86, 0.93, dawn), lerp(0.69, 0.84, dawn));
-    lamp.intensity = lerp(330, 430, dawn);
+    lamp.intensity = lerp(lerp(330, 430, dawn), 270, opening);
     sky.intensity = lerp(0.5, 1.15, dawn);
     cold.intensity = lerp(0.55, 0.2, dawn);
     scene.background.lerpColors(NIGHT, DAWN, dawn * 0.8);
     scene.fog.color.copy(scene.background);
+
+    // Let the falling flour land on the hill, then disperse a veil of dust with each stroke.
+    const sift = span(shot, -0.69, -0.44) * (1 - span(shot, 0.01, 0.14));
+    const stroke = work % 1;
+    const sweepDust = span(stroke, 0.24, 0.47) * (1 - span(stroke, 0.47, 0.9));
+    shower.visible = sift + sweepDust > 0;
+    if (shower.visible) {
+      shower.material.opacity = 0.96 * sift + 0.46 * sweepDust;
+      for (let i = 0; i < rain.count; i++) {
+        const [birth, x, z] = grainsOfFlour[i];
+        if (sift) {
+          const age = (birth + (shot + 1) * 2.4) % 1;
+          const radius = 0.23 + 0.84 * age * age;
+          const atRest = cover ? 0 : mound * (1 - Math.hypot(x, z));
+          rain.setXYZ(i, x * radius + (1 - age) * 0.65, atRest + 5.4 * (1 - age * age), z * radius);
+        } else {
+          const drift = ramp(stroke, 0.2, 0.95);
+          rain.setXYZ(i, x * (1.3 + drift), 0.02 + birth * sweepDust * 0.4, z * 1.24 - 0.5 - drift);
+        }
+      }
+      rain.needsUpdate = true;
+    }
 
     // Air
     for (let i = 0; i < MOTES; i++) {
@@ -1058,13 +1138,13 @@ export function createBench(canvas, { compact = false } = {}) {
     moteGeo.attributes.position.needsUpdate = true;
     motes.material.opacity = 0.55 * (1 - span(T, 5.3, 5.9) * (1 - span(T, 6.9, 7.3)));
 
-    const vapour = span(T, 6.95, 7.4);
+    const vapour = span(T, 6.95, 7.4) * (cover ? 1 - exit : 1);
     steam.forEach((s, i) => {
       const phase = (clock * 0.11 + i / STEAM + hash3(i, 9, 1) * 0.3) % 1;
       const a = i * 2.4;
       const r = 0.25 + (i % 4) * 0.33;
       s.position.set(
-        Math.cos(a) * r + Math.sin(phase * 4 + i) * 0.35 * phase,
+        offset * 0.35 + Math.cos(a) * r + Math.sin(phase * 4 + i) * 0.35 * phase,
         0.35 + phase * 3.6,
         travel + Math.sin(a) * r + Math.cos(phase * 3 + i * 2) * 0.3 * phase,
       );
@@ -1075,12 +1155,14 @@ export function createBench(canvas, { compact = false } = {}) {
     });
 
     // Camera. A portrait screen stands further back so the pizza still fits across it.
-    const c = key(T, CAMERA);
-    const back = Math.max(1, 0.86 / aspect);
-    aim.set(c[3], c[4], c[5]);
-    eye.set(c[0], c[1], c[2]).sub(aim).multiplyScalar(back).add(aim);
-    eye.x += Math.sin(clock * 0.21) * 0.07;
-    eye.y += Math.sin(clock * 0.17 + 1) * 0.05;
+    const c = key(shot, CAMERA);
+    const coverWidth = shiftX ? 1.53 : 0.97;
+    const back = lerp(Math.max(1, 0.86 / aspect), Math.max(0.82, coverWidth / aspect), opening);
+    // Follow the blade instead of panning ahead of it. Keep the whole oven mouth
+    // in the frame during the handoff, then settle on the crust.
+    const track = span(T, 5.3, 5.55) * (1 - span(T, 7.24, 7.45));
+    aim.set(c[3], c[4], lerp(c[5], travel, track));
+    eye.set(c[0], c[1], c[2] + aim.z - c[5]).sub(aim).multiplyScalar(back).add(aim);
     camera.position.copy(eye);
     camera.lookAt(aim);
     camera.setViewOffset(width, height, -shiftX * width, shiftY * height, width, height);
@@ -1093,9 +1175,13 @@ export function createBench(canvas, { compact = false } = {}) {
       const diameter = 4.1 - ball * 1.55;
       const doughHeight = Math.max(0.9, fromAbove * diameter + 0.32, ball * 2);
       place('oven', 0, 1.45, -7, 5.4, 2.7);
+      place('pizza', pizza.position.x, pizza.position.y + 0.2, pizza.position.z, diameter, doughHeight, T >= 3.92);
+      if (shot < -0.04) {
+        touches.hideIngredients();
+        return;
+      }
       place('flour', 0, 0.3, 0, 3.8, doughHeight, T < 1.3);
       place('dough', 0, 0.15 + ball * 0.66, 0, diameter, doughHeight, T >= 1.3 && T < 3.92);
-      place('pizza', 0, 0.2, travel, diameter, doughHeight, T >= 3.92);
       place('bottle', bottle.position.x, 0.92, bottle.position.z, 0.8, 2);
       place('salt', saltHeap.position.x, 0.2, saltHeap.position.z, 1, 0.8);
       place('yeast', yeast.position.x, yeast.position.y, yeast.position.z, 0.85, 0.85, yeast.visible);
@@ -1104,7 +1190,7 @@ export function createBench(canvas, { compact = false } = {}) {
       place('basil', rightTray.position.x + 2.7, 0.12, 0.26, 1.15, 0.96);
       glassCenter.set(0, 0.55, 0).applyMatrix4(glass.matrixWorld);
       place('glass', glassCenter.x, glassCenter.y, glassCenter.z, 1.15 + lift * 0.4, 1.48);
-      place('water', -0.1, stream.visible ? 0.65 : 0.1, 0, 1.95, stream.visible ? 2 : 1.25, stream.visible || puddle.visible);
+      place('water', hit.x, stream.visible ? 0.65 : hit.y, hit.z, 1.75, stream.visible ? 1.85 : 1.25, stream.visible || puddle.visible);
     }
   }
 

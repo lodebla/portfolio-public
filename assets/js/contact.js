@@ -5,6 +5,19 @@ const form = document.querySelector('form[data-mail]');
 if (form) {
   const status = form.querySelector('[role="status"]');
   const sender = form.querySelector('[autocomplete="name"]');
+  const service = new URLSearchParams(location.search).get('service');
+  const option = [...form.querySelectorAll('[data-service]')].find(item => item.dataset.service === service);
+  if (option) option.selected = true;
+
+  const select = form.querySelector('select');
+  const languages = document.querySelectorAll('a[hreflang]');
+  function syncService() {
+    const choice = select.selectedOptions[0].dataset.service;
+    for (const link of languages) link.search = `?service=${choice}`;
+  }
+  select.addEventListener('change', syncService);
+  syncService();
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const lines = [];

@@ -12,15 +12,12 @@
   <link rel="preload" href="assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="modulepreload" href="assets/vendor/three.module.min.js">
-  <script type="module" src="assets/js/main.js"></script>
   <script type="module" src="assets/js/contact.js"></script>
 </head>
 <body>
   <a class="skip" href="#modulo">Salta al modulo</a>
 
   <div class="stage stage--end" aria-hidden="true">
-    <canvas data-bench data-still="7.9"></canvas>
     <div class="stage__veil"></div>
     <div class="stage__head"></div>
   </div>
@@ -28,15 +25,17 @@
   <header class="top">
     <a class="top__mark" href="index.html" aria-label="Matilde Murtas, pagina iniziale">Matilde Murtas</a>
     <nav class="top__nav" aria-label="Sito">
+      <a href="index.html#storia">La mia storia</a>
+      <a href="index.html#servizi">Servizi</a>
       <a href="contatti.html" aria-current="page">Contatti</a>
-      <a class="top__lang" href="en/contact.html" hreflang="en" lang="en">EN<span class="visually-hidden"> – English version</span></a>
+      <span class="languages"><b>IT</b> / <a class="top__lang" href="en/contact.html" hreflang="en" lang="en">EN<span class="visually-hidden"> – English version</span></a></span>
     </nav>
   </header>
 
   <main class="contact">
     <div class="contact__intro">
-      <h1>Raccontami <em>la tua cena.</em></h1>
-      <p>Dimmi quando, dove e per quante persone. Ti rispondo con una proposta di menu, e da lì la aggiustiamo insieme.</p>
+      <h1>Scrivimi <em>due righe.</em></h1>
+      <p>Una cena, una lezione o il pane per una festa? Dimmi quando, dove e per quante persone. Ti rispondo con una proposta da mettere a punto insieme.</p>
       <dl class="ways">
         <div>
           <dt>Email</dt>
@@ -49,9 +48,9 @@
       </dl>
     </div>
 
-    <form class="form" id="modulo" action="mailto:matilde.cv@deblasiis.uk" method="post" enctype="text/plain" data-mail="matilde.cv@deblasiis.uk" data-subject="Richiesta dal sito" data-sent="Si è aperta la tua app di posta con il messaggio pronto: controlla e invia. Se non si apre, scrivimi a matilde.cv@deblasiis.uk.">
-      <h2>Scrivimi da qui</h2>
-      <p class="form__note">Il modulo apre la tua app di posta con il messaggio già scritto. Servono solo nome, email e due righe.</p>
+    <form class="form" id="modulo" action="mailto:matilde.cv@deblasiis.uk" method="post" enctype="text/plain" data-mail="matilde.cv@deblasiis.uk" data-subject="Richiesta dal sito" data-sent="Invia il messaggio dalla tua app di posta. Se non si apre, scrivimi a matilde.cv@deblasiis.uk.">
+      <h2>La tua richiesta</h2>
+      <p class="form__note">Bastano nome, email e messaggio. Potrai rileggere il testo e inviarlo dalla tua app di posta.</p>
       <div class="form__row">
         <div class="field">
           <label for="nome">Nome</label>
@@ -67,11 +66,11 @@
       <div class="field">
         <label for="occasione">Che cosa ti serve</label>
         <select id="occasione" name="Occasione">
-          <option>Una cena privata</option>
-          <option>Pane e lievitati</option>
-          <option>Una lezione in cucina</option>
-          <option>Un'occasione speciale</option>
-          <option>Altro, te lo racconto</option>
+          <option data-service="dinner">Una cena privata</option>
+          <option data-service="bread">Pane e lievitati</option>
+          <option data-service="lesson">Una lezione in cucina</option>
+          <option data-service="event">Un'occasione speciale</option>
+          <option data-service="other">Altro, te lo racconto</option>
         </select>
       </div>
       <div class="form__row">
@@ -92,7 +91,7 @@
       <div class="field">
         <label for="messaggio">Il tuo messaggio</label>
         <textarea id="messaggio" name="Messaggio" required placeholder="L'occasione, i gusti degli ospiti, allergie o intolleranze, la cucina che hai a disposizione."></textarea>
-        <p class="field__error">Scrivi almeno due righe sulla tua idea.</p>
+        <p class="field__error">Raccontami la tua idea.</p>
       </div>
       <button class="btn" type="submit">Prepara il messaggio
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>

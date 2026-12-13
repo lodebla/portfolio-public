@@ -12,15 +12,12 @@
   <link rel="preload" href="../assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/style.css">
-  <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
-  <script type="module" src="../assets/js/main.js"></script>
   <script type="module" src="../assets/js/contact.js"></script>
 </head>
 <body>
   <a class="skip" href="#form">Skip to the form</a>
 
   <div class="stage stage--end" aria-hidden="true">
-    <canvas data-bench data-still="7.9"></canvas>
     <div class="stage__veil"></div>
     <div class="stage__head"></div>
   </div>
@@ -28,15 +25,17 @@
   <header class="top">
     <a class="top__mark" href="index.html" aria-label="Matilde Murtas, home page">Matilde Murtas</a>
     <nav class="top__nav" aria-label="Site">
+      <a href="index.html#story">My story</a>
+      <a href="index.html#services">Services</a>
       <a href="contact.html" aria-current="page">Contact</a>
-      <a class="top__lang" href="../contatti.html" hreflang="it" lang="it">IT<span class="visually-hidden"> – versione italiana</span></a>
+      <span class="languages"><a class="top__lang" href="../contatti.html" hreflang="it" lang="it">IT<span class="visually-hidden"> – versione italiana</span></a> / <b>EN</b></span>
     </nav>
   </header>
 
   <main class="contact">
     <div class="contact__intro">
-      <h1>Tell me about <em>your dinner.</em></h1>
-      <p>Tell me when, where and for how many. I will answer with a menu proposal, and we adjust it together from there.</p>
+      <h1>Drop me <em>a line.</em></h1>
+      <p>A private dinner, a class or bread for a celebration? Tell me when, where and how many guests you’re expecting. I’ll send a proposal we can refine together.</p>
       <dl class="ways">
         <div>
           <dt>Email</dt>
@@ -44,14 +43,14 @@
         </div>
         <div>
           <dt>Where I work</dt>
-          <dd>Italy. I travel gladly, abroad too.</dd>
+          <dd>Based in Italy, happy to travel abroad.</dd>
         </div>
       </dl>
     </div>
 
-    <form class="form" id="form" action="mailto:matilde.cv@deblasiis.uk" method="post" enctype="text/plain" data-mail="matilde.cv@deblasiis.uk" data-subject="Request from the website" data-sent="Your mail app has opened with the message ready: check it and send. If it did not open, write to me at matilde.cv@deblasiis.uk.">
-      <h2>Write to me from here</h2>
-      <p class="form__note">The form opens your mail app with the message already written. Only your name, email and a couple of lines are needed.</p>
+    <form class="form" id="form" action="mailto:matilde.cv@deblasiis.uk" method="post" enctype="text/plain" data-mail="matilde.cv@deblasiis.uk" data-subject="Request from the website" data-sent="Send the message from your email app. If it doesn’t open, write to me at matilde.cv@deblasiis.uk.">
+      <h2>Your enquiry</h2>
+      <p class="form__note">Only your name, email and message are required. You can review and send the draft in your email app.</p>
       <div class="form__row">
         <div class="field">
           <label for="name">Name</label>
@@ -67,11 +66,11 @@
       <div class="field">
         <label for="occasion">What you need</label>
         <select id="occasion" name="Occasion">
-          <option>A private dinner</option>
-          <option>Bread and baking</option>
-          <option>A cooking lesson</option>
-          <option>A special occasion</option>
-          <option>Something else, I will explain</option>
+          <option data-service="dinner">A private dinner</option>
+          <option data-service="bread">Bread and baking</option>
+          <option data-service="lesson">A cooking lesson</option>
+          <option data-service="event">A special occasion</option>
+          <option data-service="other">Something else, I will explain</option>
         </select>
       </div>
       <div class="form__row">
@@ -92,7 +91,7 @@
       <div class="field">
         <label for="message">Your message</label>
         <textarea id="message" name="Message" required placeholder="The occasion, your guests' tastes, allergies or intolerances, the kitchen you have."></textarea>
-        <p class="field__error">Write at least a couple of lines about your idea.</p>
+        <p class="field__error">Tell me what you have in mind.</p>
       </div>
       <button class="btn" type="submit">Prepare the message
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>

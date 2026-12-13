@@ -13,6 +13,7 @@
   <link rel="alternate" hreflang="it" href="index.html">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/MaziusDisplay-Extraitalic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="modulepreload" href="assets/vendor/three.module.min.js">
@@ -32,42 +33,44 @@
   <header class="top">
     <a class="top__mark" href="#inizio" aria-label="Matilde Murtas, torna all'inizio">Matilde Murtas</a>
     <nav class="top__nav" aria-label="Sito">
+      <a href="#storia">La mia storia</a>
+      <a href="#servizi">Servizi</a>
       <a href="contatti.html">Contatti</a>
-      <a class="top__lang" href="en/index.html" hreflang="en" lang="en">EN<span class="visually-hidden"> – English version</span></a>
+      <span class="languages"><b>IT</b> / <a class="top__lang" href="en/index.html" hreflang="en" lang="en">EN<span class="visually-hidden"> – English version</span></a></span>
     </nav>
   </header>
 
   <nav class="rail" aria-label="La ricetta, un passo alla volta">
     <ol>
-      <li><a href="#impasto" data-step="0.2,2.2">Impasto</a></li>
-      <li><a href="#riposo" data-step="2.2,3.2">Riposo</a></li>
-      <li><a href="#stesura" data-step="3.2,5.2">Stesura</a></li>
-      <li><a href="#forno" data-step="5.2,6.8">Forno</a></li>
-      <li><a href="#tavola" data-step="6.8,9">In tavola</a></li>
+      <li><a href="#impasto" data-step="0.2,2.2"><svg aria-hidden="true"><use href="assets/recipe.svg#mix"/></svg>Impasto</a></li>
+      <li><a href="#riposo" data-step="2.2,3.2"><svg aria-hidden="true"><use href="assets/recipe.svg#rest"/></svg>Riposo</a></li>
+      <li><a href="#stesura" data-step="3.2,5.2"><svg aria-hidden="true"><use href="assets/recipe.svg#shape"/></svg>Stesura</a></li>
+      <li><a href="#forno" data-step="5.2,6.8"><svg aria-hidden="true"><use href="assets/recipe.svg#fire"/></svg>Forno</a></li>
+      <li><a href="#tavola" data-step="6.8,9"><svg aria-hidden="true"><use href="assets/recipe.svg#serve"/></svg>In tavola</a></li>
     </ol>
   </nav>
 
   <div class="invite" data-touches role="group" aria-label="Sul banco di Matilde"></div>
   <main id="inizio">
     <section class="hero" data-t="-0.2,0.2" data-veil="wide">
-      <h1>Matilde Murtas</h1>
-      <p class="hero__role">Fornaia. Personal chef.</p>
-      <p class="hero__lead">Porto a casa tua la cucina italiana fatta a mano: il pane lievitato piano, i piatti di famiglia, i dolci. In Italia e all'estero.</p>
+      <h1>Matilde <em>Murtas</em></h1>
+      <p class="hero__role">Fornaia e personal chef</p>
+      <p class="hero__lead">Dal pane di grani antichi al dolce, cucino a casa tua le ricette della mia famiglia. In Italia e all’estero.</p>
       <div class="hero__go">
         <a class="btn" href="contatti.html">Organizziamo una cena
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+          <svg aria-hidden="true"><use href="assets/recipe.svg#arrow"/></svg>
         </a>
-        <p class="hero__hint">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg>
-          Scorri per impastare. Prova a toccare l’acqua.
-        </p>
       </div>
+      <a class="hero__hint" href="#impasto">
+        <svg aria-hidden="true"><use href="assets/recipe.svg#down"/></svg>
+        Scorri per impastare
+      </a>
     </section>
 
-    <section class="act" id="impasto" data-t="0.2,2.0" style="--len: 1.5" aria-label="L'impasto">
+    <section class="act" id="impasto" data-t="0.2,2.0" style="--len: 2.45" aria-label="L'impasto">
       <p class="caption" data-at="0.22,0.7">Farina. Al centro, una fontana.</p>
-      <p class="caption" data-at="0.7,1.3">Acqua, lievito, un pizzico di sale.</p>
-      <p class="caption" data-at="1.3,1.93">Poi le mani. Continua a scorrere: <em>stai impastando tu.</em></p>
+      <p class="caption" data-at="0.7,1.3">Acqua, lievito, un pizzico di sale. <em class="interactive">Tocca l’acqua.</em></p>
+      <p class="caption" data-at="1.3,1.93">Premi con il palmo, ripiega, <em>poi di nuovo.</em></p>
     </section>
 
     <section class="tale" id="storia" data-t="2.0,2.2" data-veil="on">
@@ -118,29 +121,29 @@
       <p class="caption" data-at="7.22,7.55">Eccola. <em>Si mangia subito.</em></p>
     </section>
 
-    <section class="finale" data-t="7.6,8.0" data-veil="on">
-      <h2>Un pezzo d'Italia, <em>dove sei tu.</em></h2>
-      <p>Lavoro in Italia e viaggio volentieri. Ovunque sia la tua tavola, porto con me le ricette, il mestiere e la pazienza del forno.</p>
+    <section class="finale" id="servizi" data-t="7.6,8.0" data-veil="on">
+      <h2>Alla tua <em>tavola.</em></h2>
+      <p>Dimmi dove ci troviamo e che cosa hai in mente. Scegliamo insieme il menu, in Italia o all’estero.</p>
       <dl class="menu">
         <div>
-          <dt>Cene private</dt>
+          <dt><a href="contatti.html?service=dinner">Cene private</a></dt>
           <dd>Un menu italiano su misura, cucinato e servito a casa tua. Dal pane al dolce.</dd>
         </div>
         <div>
-          <dt>Pane e lievitati</dt>
+          <dt><a href="contatti.html?service=bread">Pane e lievitati</a></dt>
           <dd>Pagnotte di grani antichi, focacce, pizza. Su ordinazione, o sfornati davanti ai tuoi ospiti.</dd>
         </div>
         <div>
-          <dt>Lezioni in cucina</dt>
+          <dt><a href="contatti.html?service=lesson">Lezioni in cucina</a></dt>
           <dd>Impastiamo insieme: pane, pizza, pasta fresca, dolci di casa. In due o con tutta la tavolata.</dd>
         </div>
         <div>
-          <dt>Occasioni speciali</dt>
+          <dt><a href="contatti.html?service=event">Occasioni speciali</a></dt>
           <dd>Compleanni, anniversari, cene di lavoro, una settimana in villa.</dd>
         </div>
       </dl>
       <a class="btn" href="contatti.html">Raccontami la tua cena
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+        <svg aria-hidden="true"><use href="assets/recipe.svg#arrow"/></svg>
       </a>
     </section>
   </main>

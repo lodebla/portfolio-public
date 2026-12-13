@@ -87,5 +87,9 @@ export function createTouches(layer, camera) {
       control.y = cy;
     }
   }
-  return { begin, phase, place };
+  const ingredients = Object.values(controls).filter(({ button }) => !['oven', 'pizza'].includes(button.dataset.touch));
+  function hideIngredients() {
+    for (const { button } of ingredients) if (!button.hidden) button.hidden = true;
+  }
+  return { begin, phase, place, hideIngredients };
 }

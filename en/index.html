@@ -13,6 +13,7 @@
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/MaziusDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/MaziusDisplay-Extraitalic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/ApfelGrotezk-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
@@ -32,42 +33,44 @@
   <header class="top">
     <a class="top__mark" href="#start" aria-label="Matilde Murtas, back to the start">Matilde Murtas</a>
     <nav class="top__nav" aria-label="Site">
+      <a href="#story">My story</a>
+      <a href="#services">Services</a>
       <a href="contact.html">Contact</a>
-      <a class="top__lang" href="../index.html" hreflang="it" lang="it">IT<span class="visually-hidden"> – versione italiana</span></a>
+      <span class="languages"><a class="top__lang" href="../index.html" hreflang="it" lang="it">IT<span class="visually-hidden"> – versione italiana</span></a> / <b>EN</b></span>
     </nav>
   </header>
 
   <nav class="rail" aria-label="The recipe, one step at a time">
     <ol>
-      <li><a href="#dough" data-step="0.2,2.2">Dough</a></li>
-      <li><a href="#rest" data-step="2.2,3.2">Rest</a></li>
-      <li><a href="#stretch" data-step="3.2,5.2">Stretch</a></li>
-      <li><a href="#oven" data-step="5.2,6.8">Oven</a></li>
-      <li><a href="#table" data-step="6.8,9">At the table</a></li>
+      <li><a href="#dough" data-step="0.2,2.2"><svg aria-hidden="true"><use href="../assets/recipe.svg#mix"/></svg>Dough</a></li>
+      <li><a href="#rest" data-step="2.2,3.2"><svg aria-hidden="true"><use href="../assets/recipe.svg#rest"/></svg>Rest</a></li>
+      <li><a href="#stretch" data-step="3.2,5.2"><svg aria-hidden="true"><use href="../assets/recipe.svg#shape"/></svg>Stretch</a></li>
+      <li><a href="#oven" data-step="5.2,6.8"><svg aria-hidden="true"><use href="../assets/recipe.svg#fire"/></svg>Oven</a></li>
+      <li><a href="#table" data-step="6.8,9"><svg aria-hidden="true"><use href="../assets/recipe.svg#serve"/></svg>Serve</a></li>
     </ol>
   </nav>
 
   <div class="invite" data-touches role="group" aria-label="On Matilde’s worktop"></div>
   <main id="start">
     <section class="hero" data-t="-0.2,0.2" data-veil="wide">
-      <h1>Matilde Murtas</h1>
-      <p class="hero__role">Baker. Personal chef.</p>
-      <p class="hero__lead">I bring handmade Italian cooking to your home: slow-risen bread, family dishes, desserts. In Italy and abroad.</p>
+      <h1>Matilde <em>Murtas</em></h1>
+      <p class="hero__role">Baker and personal chef</p>
+      <p class="hero__lead">From heritage-grain bread to dessert, I cook my family’s Italian recipes in your kitchen, in Italy or abroad.</p>
       <div class="hero__go">
         <a class="btn" href="contact.html">Let's plan a dinner
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+          <svg aria-hidden="true"><use href="../assets/recipe.svg#arrow"/></svg>
         </a>
-        <p class="hero__hint">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg>
-          Scroll to knead. Try tapping the water.
-        </p>
       </div>
+      <a class="hero__hint" href="#dough">
+        <svg aria-hidden="true"><use href="../assets/recipe.svg#down"/></svg>
+        Scroll to knead
+      </a>
     </section>
 
-    <section class="act" id="dough" data-t="0.2,2.0" style="--len: 1.5" aria-label="The dough">
+    <section class="act" id="dough" data-t="0.2,2.0" style="--len: 2.45" aria-label="The dough">
       <p class="caption" data-at="0.22,0.7">Flour. In the middle, a well.</p>
-      <p class="caption" data-at="0.7,1.3">Water, yeast, a pinch of salt.</p>
-      <p class="caption" data-at="1.3,1.93">Then hands. Keep scrolling: <em>you are the one kneading.</em></p>
+      <p class="caption" data-at="0.7,1.3">Water, yeast, a pinch of salt. <em class="interactive">Tap the water.</em></p>
+      <p class="caption" data-at="1.3,1.93">Press with the heel of your hand, fold, <em>then repeat.</em></p>
     </section>
 
     <section class="tale" id="story" data-t="2.0,2.2" data-veil="on">
@@ -118,29 +121,29 @@
       <p class="caption" data-at="7.22,7.55">Here it is. <em>Eat it now.</em></p>
     </section>
 
-    <section class="finale" data-t="7.6,8.0" data-veil="on">
-      <h2>A piece of Italy, <em>wherever you are.</em></h2>
-      <p>I work in Italy and I travel gladly. Wherever your table is, I bring the recipes, the craft and the patience of the oven.</p>
+    <section class="finale" id="services" data-t="7.6,8.0" data-veil="on">
+      <h2>At your <em>table.</em></h2>
+      <p>Tell me where you’ll be and what you have in mind. We’ll plan the menu together, in Italy or abroad.</p>
       <dl class="menu">
         <div>
-          <dt>Private dinners</dt>
+          <dt><a href="contact.html?service=dinner">Private dinners</a></dt>
           <dd>A tailored Italian menu, cooked and served in your home. From bread to dessert.</dd>
         </div>
         <div>
-          <dt>Bread and baking</dt>
+          <dt><a href="contact.html?service=bread">Bread and baking</a></dt>
           <dd>Heritage-grain loaves, focaccia, pizza. To order, or baked in front of your guests.</dd>
         </div>
         <div>
-          <dt>Cooking lessons</dt>
+          <dt><a href="contact.html?service=lesson">Cooking lessons</a></dt>
           <dd>We make dough together: bread, pizza, fresh pasta, home desserts. For two, or for the whole table.</dd>
         </div>
         <div>
-          <dt>Special occasions</dt>
+          <dt><a href="contact.html?service=event">Special occasions</a></dt>
           <dd>Birthdays, anniversaries, business dinners, a week in a villa.</dd>
         </div>
       </dl>
       <a class="btn" href="contact.html">Tell me about your dinner
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>
+        <svg aria-hidden="true"><use href="../assets/recipe.svg#arrow"/></svg>
       </a>
     </section>
   </main>
