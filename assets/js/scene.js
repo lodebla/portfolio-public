@@ -1,9 +1,8 @@
 // Scroll sets the recipe (T = 0..8). Touch adds short reactions on top of that pose;
 // when each reaction ends, the objects are back where the scroll put them.
 //
-//   0.0–0.2 mise en place     2.2–3.0 the ball rises       5.2–6.0 peel, into the oven
-//   0.2–1.0 well, water, yeast 3.2–3.9 stretched by hand    6.0–6.8 baking
-//   1.0–1.9 mixed and kneaded  3.9–5.0 tomato, mozzarella…  6.8–8.0 out, steaming
+//   0.2–2.0 mix and fold      3.2–3.9 stretch and toss     5.2–6.8 slide in and bake
+//   2.0–3.2 rise during story 3.9–5.0 dress from above     6.8–8.0 out, steaming
 import * as THREE from '../vendor/three.module.min.js';
 import { createTouches } from './touches.js';
 import { createHearth } from './fire.js';
@@ -340,8 +339,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uPizza, vPizza).rgb, uBake);`
     const seam = lerp(-0.88, 0.28, span(stroke, 0.42, 0.9));
     const palm = lerp(0.55, -0.51, span(stroke, 0, 0.47));
     const side = work < 1 ? -0.24 : 0.24;
-    const stretch = span(f, 4.05, 4.8) * (1 - span(f, 5.2, 6));
-    const fingerLine = 0.1 + 1.28 * ramp(f, 4.4, 5.9);
+    const stretch = span(f, 4, 4.45) * (1 - span(f, 5.1, 5.5));
+    const fingerLine = .08 + 1.25 * ramp(f, 4.1, 5.35);
+    const lift = span(f, 5.14, 5.58) * (1 - span(f, 5.58, 6));
     const gather = span(f, 1, 1.45) * (1 - span(f, 1.45, 2.4));
     const resting = span(f, 2.45, 3) * (1 - span(f, 3, 4.6));
     for (let j = 0; j < rows; j++) {
@@ -379,6 +379,12 @@ diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uPizza, vPizza).rgb, uBake);`
           const grooves = Math.exp(-95 * (finger - 0.22 * Math.round(finger / 0.22)) ** 2);
           const press = Math.exp(-18 * (z + fingerLine - 0.7 * x * x) ** 2 - 1.8 * x ** 4);
           h *= 1 - stretch * press * (0.34 + 0.42 * grooves);
+        }
+        if (lift) {
+          // A lifted disc stretches under its own weight. The rim lands last.
+          h += lift * (.07 * (x * x + z * z) + .09 * x * z);
+          x *= 1 + .09 * lift;
+          z *= 1 - .06 * lift;
         }
         position[n * 3] = x;
         position[n * 3 + 1] = Math.max(0, h);
@@ -903,24 +909,28 @@ export function createBench(canvas, { compact = false } = {}) {
 
   // The peel exits along its handle while the camera cranes up to the worktop.
   const CAMERA = [
-    [-1, [1.65, 3.42, 8.1, 0, 1.02, 0]],
-    [0, [0.1, 6.65, 8.25, 0, 0.2, -0.5]],
-    [0.7, [-0.38, 5.3, 5.9, -0.23, 0.48, 0]],
-    [1.16, [0.2, 5.65, 4.7, -0.13, 0.35, 0]],
-    [1.63, [0.94, 4.4, 4.95, 0, 0.19, -0.14]],
-    [1.9, [1.45, 3.35, 5.1, 0, 0.34, 0]],
-    [2.2, [1.8, 2.57, 5.1, 0, 0.4, 0]],
-    [3.0, [-1.6, 2.4, 5.4, 0, 0.47, 0]],
-    [3.9, [0, 8.4, 2.9, 0, 0, -0.1]],
-    [5.0, [0.9, 6.4, 5.0, 0, 0.1, 0]],
+    [-1, [1.2, 2.95, 8.1, 0, 1.02, 0]],
+    [-.48, [2.4, 4.55, 6.6, 0, .6, 0]],
+    [0, [.1, 6.65, 8.25, 0, .2, -.5]],
+    [.72, [-.75, 4.8, 5.8, -.23, .48, 0]],
+    [1.16, [.2, 5.65, 4.7, -.13, .35, 0]],
+    [1.65, [1.4, 4.2, 4.8, 0, .19, -.14]],
+    [2, [1.7, 2.7, 5.1, 0, .34, 0]],
+    [3.2, [-1.6, 3.3, 5.5, 0, .47, 0]],
+    [3.55, [-.6, 5.2, 5.6, 0, .25, 0]],
+    [3.9, [0, 8.75, .7, 0, 0, 0]],
+    [4.3, [0, 8.3, .65, 0, 0, 0]],
+    [4.7, [1.65, 6.7, 4.1, 0, .35, 0]],
+    [5.0, [1.4, 5.1, 6.25, 0, .16, 0]],
     [5.3, [0, 3.6, 7.6, 0, 0.5, -3]],
-    [5.9, [0, 2.7, 0.6, 0, 0.7, -9.6]],
-    [6.05, [0, 2.4, -0.9, 0, 0.6, -9.8]],
-    [6.8, [0.35, 1.85, -2.35, 0, 0.5, -9.8]],
-    [7.3, [0.86, 3.35, 6.65, 0, 0.3, 0]],
-    [8.0, [-1.6, 3.95, 6.3, 0, 0.4, 0]],
+    [5.9, [-.52, 2.65, -.45, 0, .72, -9.6]],
+    [6.42, [-.18, 1.48, -3.1, 0, .56, -9.8]],
+    [6.8, [.55, 1.85, -2.35, 0, .5, -9.8]],
+    [7.3, [1.18, 3.65, 7.1, 0, .3, 0]],
+    [7.63, [-.65, 5.5, 5.7, 0, .3, 0]],
+    [8.0, [-1.6, 3.95, 6.3, 0, .4, 0]],
   ];
-  const SHAPE = [[0.2, 0], [0.6, 1], [1.075, 1], [1.35, 2], [1.97, 3], [2.2, 3], [3, 4], [3.2, 4], [3.5, 5], [3.9, 6], [6.05, 6], [6.7, 7]];
+  const SHAPE = [[0.2, 0], [0.6, 1], [1.075, 1], [1.35, 2], [1.97, 3], [3.2, 4], [3.51, 5], [3.86, 6], [5.95, 6], [6.6, 7]];
   const LUMPS = [[0, 0.19], [1, 0.105], [2, 0.24], [3, 0.084], [4, 0.046], [6, 0.009], [7, 0.012]];
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
@@ -966,12 +976,17 @@ export function createBench(canvas, { compact = false } = {}) {
     dough.material.bumpScale = lerp(1.4, 0.5, ramp(f, 1, 2.6));
     const mound = cover ? 1 : span(shot, -0.38, 0.09);
     dough.mesh.visible = mound > 0;
-    dough.mesh.scale.set(Math.sqrt(mound), mound, Math.sqrt(mound));
-    dough.mesh.rotation.y = 0.68 * span(T, 1.59, 1.7) + 0.6 * span(T, 1.92, 2.08) + 0.6 * span(T, 3.2, 3.9);
+    const cast = ramp(T, 3.55, 3.86);
+    const toss = 4 * cast * (1 - cast);
+    const landing = pulse(ramp(T, 3.86, 3.92));
+    dough.mesh.scale.set(Math.sqrt(mound) + landing * .03, mound * (1 - .18 * landing), Math.sqrt(mound) + landing * .03);
+    dough.mesh.rotation.y = .68 * span(T, 1.59, 1.7) + .6 * span(T, 1.92, 2.08)
+      + .42 * span(T, 3.25, 3.52) + 2.1 * smooth(cast);
+    dough.mesh.rotation.z = .14 * toss * (1 - 2 * cast);
     const press = pulse(phase('dough', 0.62));
     dough.mesh.scale.multiply(tmp.scale.set(1 + press * 0.13, 1 - press * 0.34, 1 + press * 0.13));
     const turn = pulse(phase('pizza', 1.25));
-    pizza.rotation.y = turn * 0.48;
+    pizza.rotation.y = turn * .48 + .45 * span(shot, 5.92, 6.5) - .32 * span(shot, 7.1, 7.55);
 
     // Water, yeast, salt
     const cleared = span(T, 4.86, 5.19);
@@ -1029,7 +1044,7 @@ export function createBench(canvas, { compact = false } = {}) {
     }
 
     // Toppings
-    const spread = span(T, 3.92, 4.3);
+    const spread = span(T, 3.9, 4.3);
     sauceProgress.value = spread;
     const melt = span(bake, 0.15, 0.9);
     sauce.visible = spread > 0 && melt < 1;
@@ -1045,8 +1060,10 @@ export function createBench(canvas, { compact = false } = {}) {
       m.castShadow = melt < 0.65;
       const flat = lerp(0.37, 0.17, melt), wide = piece.size * lerp(0.92, 1.4, melt);
       m.scale.set(wide, flat * piece.size, wide * (0.72 + (i % 3) * 0.14));
-      m.position.set(piece.x + 1.8 * (1 - p), lerp(2.6, 0.1 + 0.27 * flat * piece.size * 0.6, p * p), piece.z - 1.2 * (1 - p));
-      m.rotation.set((1 - p) * 1.2, piece.turn + (1 - p) * 2, 0);
+      const arc = 4 * p * (1 - p);
+      const height = lerp(.5, .1 + .16 * flat * piece.size, p) + arc * (1.15 + .16 * (i % 3));
+      m.position.set(lerp(dish.position.x, piece.x, p), height, lerp(dish.position.z, piece.z, p) + arc * .35);
+      m.rotation.set((1 - p) * 2.4, piece.turn + (1 - p) * 3, arc * .8);
       m.material.color.lerpColors(MOZZ, MOZZ_BAKED, melt);
       m.material.roughness = lerp(0.42, 0.26, melt);
     });
@@ -1056,7 +1073,12 @@ export function createBench(canvas, { compact = false } = {}) {
       const m = leaf.mesh;
       m.visible = p > 0;
       const q = smooth(p);
-      m.position.set(leaf.x + Math.sin(p * 7 + i) * 0.5 * (1 - q), lerp(3.6, 0.19 - 0.095 * melt, q), leaf.z + Math.cos(p * 6 + i * 2) * 0.4 * (1 - q));
+      const flutter = Math.sin(p * Math.PI);
+      m.position.set(
+        lerp(2.7, leaf.x, q) + Math.sin(p * 8 + i) * .32 * flutter,
+        lerp(.08, .19 - .095 * melt, q) + (1.25 + .12 * i) * flutter,
+        lerp(.26, leaf.z, q) + Math.cos(p * 6 + i) * .5 * flutter,
+      );
       m.rotation.set((1 - q) * 2.6 + 0.12 - 0.09 * melt, leaf.ry + (1 - q) * 4, (1 - q) * 1.8 - 0.08 + 0.06 * melt);
       m.scale.setScalar(lerp(1, 0.86, bake) * span(p, 0, 0.23));
       m.material.color.lerpColors(LEAF, LEAF_BAKED, bake);
@@ -1077,16 +1099,16 @@ export function createBench(canvas, { compact = false } = {}) {
     const withdraw = (13 - deep) * (span(T, 5.9, 6.14) - span(T, 6.66, 6.9));
     const gap = approach + withdraw;
     const supported = 1 - span(gap, bladeRadius + 2.28, bladeRadius + 2.92);
-    const liftPeel = 0.12 * Math.abs(Math.sin(Math.PI * (inbound + outbound)));
-    const deck = cover ? 0.48 : 0.01;
-    peel.rotation.y = cover ? 0.76 : 0;
-    peel.position.set(offset, deck + liftPeel + offset * 0.035, travel + gap + offset * 0.24);
+    const liftPeel = .23 * Math.abs(Math.sin(Math.PI * (inbound + outbound)));
+    const deck = cover ? .48 : .01;
+    peel.rotation.y = cover ? .76 : .24 * (1 - inbound) - .48 * span(T, 7.1, 7.58);
+    peel.position.set(offset + gap * Math.sin(peel.rotation.y), deck + liftPeel + offset * .035, travel + gap + offset * .24);
     peel.visible = peel.position.z < 13;
-    pizza.position.set(offset, (thickness + deck + liftPeel) * supported + offset * 0.035, travel + offset * 0.24);
+    pizza.position.set(offset, (thickness + deck + liftPeel) * supported + offset * .035 + toss * .96, travel + offset * .24);
     contact.visible = T > 1.25;
     contact.position.set(offset, 0.008, pizza.position.z);
-    contact.scale.setScalar(lerp(2.7, 5.05, span(f, 3, 6)) + supported * 0.65 + liftPeel * 4);
-    contact.material.opacity = cover ? 0.55 : span(T, 1.25, 1.48) * (0.72 - liftPeel * 2);
+    contact.scale.setScalar(lerp(2.7, 5.05, span(f, 3, 6)) + supported * .65 + liftPeel * 4 + toss);
+    contact.material.opacity = cover ? .55 : span(T, 1.25, 1.48) * (.72 - liftPeel * 2 - toss * .52);
 
     // Light: night, then the fire, then morning.
     const flare = pulse(phase('oven', 1.35));
@@ -1156,12 +1178,15 @@ export function createBench(canvas, { compact = false } = {}) {
 
     // Camera. A portrait screen stands further back so the pizza still fits across it.
     const c = key(shot, CAMERA);
-    const coverWidth = shiftX ? 1.53 : 0.97;
-    const back = lerp(Math.max(1, 0.86 / aspect), Math.max(0.82, coverWidth / aspect), opening);
+    // Widen the lens at the window instead of moving the camera back: that
+    // keeps the fire close to the crust, even in a short portrait aperture.
+    const coverWidth = width >= 900 && aspect > 1 ? 2.42 : 1.12;
+    camera.zoom = lerp(1, Math.min(.72, aspect / coverWidth), opening);
+    const back = lerp(Math.max(1, (1 + .13 * toss) / aspect, 1 + .13 * toss), 1, opening);
     // Follow the blade instead of panning ahead of it. Keep the whole oven mouth
     // in the frame during the handoff, then settle on the crust.
     const track = span(T, 5.3, 5.55) * (1 - span(T, 7.24, 7.45));
-    aim.set(c[3], c[4], lerp(c[5], travel, track));
+    aim.set(c[3], c[4] + toss * .51, lerp(c[5], travel, track));
     eye.set(c[0], c[1], c[2] + aim.z - c[5]).sub(aim).multiplyScalar(back).add(aim);
     camera.position.copy(eye);
     camera.lookAt(aim);
@@ -1174,14 +1199,14 @@ export function createBench(canvas, { compact = false } = {}) {
       const ball = span(T, 1.05, 1.5) * (1 - span(T, 3.2, 3.6));
       const diameter = 4.1 - ball * 1.55;
       const doughHeight = Math.max(0.9, fromAbove * diameter + 0.32, ball * 2);
-      place('oven', 0, 1.45, -7, 5.4, 2.7);
+      place('oven', 0, 1.45, -7, 5.4, 2.7, shot >= 0);
       place('pizza', pizza.position.x, pizza.position.y + 0.2, pizza.position.z, diameter, doughHeight, T >= 3.92);
       if (shot < -0.04) {
         touches.hideIngredients();
         return;
       }
       place('flour', 0, 0.3, 0, 3.8, doughHeight, T < 1.3);
-      place('dough', 0, 0.15 + ball * 0.66, 0, diameter, doughHeight, T >= 1.3 && T < 3.92);
+      place('dough', 0, pizza.position.y + .15 + ball * .66, 0, diameter, doughHeight, T >= 1.3 && T < 3.92);
       place('bottle', bottle.position.x, 0.92, bottle.position.z, 0.8, 2);
       place('salt', saltHeap.position.x, 0.2, saltHeap.position.z, 1, 0.8);
       place('yeast', yeast.position.x, yeast.position.y, yeast.position.z, 0.85, 0.85, yeast.visible);
