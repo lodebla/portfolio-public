@@ -32,10 +32,11 @@
   // point at them.
   const ATTRS = ['href', 'src', 'alt', 'aria-label', 'lang', 'hreflang', 'id'];
   const kids = (n) => {
+    if (n.getAttribute('role') === 'status') return [];
     const out = [];
     for (const c of n.childNodes) {
       if (c.nodeType === 3) out.push(c);
-      else if (c.nodeType === 1 && c.localName !== 'script') out.push(c.classList.contains('pin-spacer') ? c.firstElementChild : c);
+      else if (c.nodeType === 1 && c.localName !== 'script' && !c.matches('a[href*="/cdn-cgi/content"]')) out.push(c);
     }
     return out;
   };
@@ -62,7 +63,12 @@
   let here = location.pathname;
   const apply = (doc, texts, attrs, url, push) => {
     // The URL moves first: the copied relative hrefs and srcs are written for the new address.
-    if (push) history.pushState(null, '', url);
+    if (push) {
+      const target = new URL(url);
+      const translated = attrs.find(([el, key]) => key === 'id' && `#${el.id}` === target.hash);
+      if (translated) target.hash = translated[2];
+      history.pushState(null, '', target);
+    }
     here = location.pathname;
     for (const [n, v] of texts) n.data = v;
     for (const [el, name, v] of attrs) el.setAttribute(name, v);

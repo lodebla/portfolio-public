@@ -8,30 +8,24 @@
   <meta property="og:title" content="Clipboar · Lorenzo De Blasiis">
   <meta property="og:description" content="The clipboard that remembers: the effect, the method and the proof.">
   <meta property="og:type" content="article">
-  <meta name="theme-color" content="#f4f6fa">
+  <meta name="theme-color" content="#0b0b10">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="../assets/fonts/bodoni-moda-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../assets/css/style.css?v=12">
+  <link rel="stylesheet" href="../assets/css/style.css">
   <script>
-    // Theme and deck back before first paint: the saved choices (keys shared with main.js), else the system's.
-    (function (d) {
-      var t, b;
-      d.classList.add('js');
-      try { t = localStorage.getItem('ldb-theme'); b = localStorage.getItem('ldb-deck-back'); } catch (e) {}
-      if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      d.dataset.theme = t;
-      d.dataset.back = /^(rosa|cerchio|napoletana|zanne|polvere)$/.test(b) ? b : 'graffa';
-      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(d).getPropertyValue('--paper').trim();
-    })(document.documentElement);
+    try {
+      const root = document.documentElement;
+      if (localStorage.getItem('ldb-theme') === 'light') root.dataset.theme = 'light';
+      root.dataset.tint = localStorage.getItem('ldb-tint') || '0';
+    } catch { /* Storage is optional. */ }
   </script>
+  <script src="../assets/vendor/gsap.min.js" defer></script>
+  <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="../assets/js/main.js" defer></script>
+  <script src="../assets/js/lang.js" defer></script>
 </head>
-<body>
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <symbol id="pip-spade" viewBox="0 0 100 100"><path d="M50 4C34 26 6 42 6 62c0 15 15 25 30 19 5-2 9-6 11-11-1 11-5 19-13 26h32c-8-7-12-15-13-26 2 5 6 9 11 11 15 6 30-4 30-19C94 42 66 26 50 4Z"/></symbol>
-    <symbol id="pip-heart" viewBox="0 0 100 100"><path d="M50 93C35 76 5 59 5 33 5 17 17 7 30 7c10 0 17 6 20 14 3-8 10-14 20-14 13 0 25 10 25 26 0 26-30 43-45 60Z"/></symbol>
-    <symbol id="pip-diamond" viewBox="0 0 100 100"><path d="M50 3Q68 30 88 50 68 70 50 97 32 70 12 50 32 30 50 3Z"/></symbol>
-    <symbol id="pip-club" viewBox="0 0 100 100"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="58" r="20"/><circle cx="73" cy="58" r="20"/><path d="M46 52c0 20-4 32-12 43h32c-8-11-12-23-12-43Z"/></symbol>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
     <symbol id="i-linkedin" viewBox="0 0 24 24"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M3 5.5h18v13H3z"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="m3.5 6 8.5 7 8.5-7"/></symbol>
@@ -39,74 +33,44 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m5-5-5 5 5 5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M21 13.2A9 9 0 1 1 10.8 3a7.4 7.4 0 0 0 10.2 10.2Z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.05"><ellipse cx="12" cy="12" rx="5.1" ry="10.7" transform="rotate(0 12 12)"/><ellipse cx="12" cy="12" rx="5.1" ry="10.7" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="5.1" ry="10.7" transform="rotate(120 12 12)"/></g></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="i-drag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M6 4l13 8L6 20z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M8 8h12v13H8zM4 16V4h11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4 12l5 5L20 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3 8h18M3 16h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></symbol>
   </svg>
-
-  <a class="skip" href="#effect">Skip to the effect</a>
-
-  <header class="nav" data-nav>
-    <a class="nav__mark" href="index.html" aria-label="Lorenzo De Blasiis, back to the home page">
-      <svg aria-hidden="true"><use href="#pip-spade"/></svg>
-      <span>L. De Blasiis</span>
-    </a>
-    <nav aria-label="Site sections">
-      <ul class="nav__links">
-        <li><a href="index.html#repertoire">Repertoire</a></li>
-        <li><a href="index.html#about">About</a></li>
-        <li><a href="index.html#contact">Contact</a></li>
-      </ul>
+  <a class="skip" href="#effect">Skip to content</a>
+  <header class="bar" data-nav>
+    <a class="brand" href="index.html#top" aria-label="Lorenzo De Blasiis"><svg aria-hidden="true"><use href="#i-mark"/></svg>LDB</a>
+    <nav id="pages" aria-label="Main">
+      <a href="index.html#repertoire">Projects</a>
+      <a href="index.html#about">About</a>
+      <a href="#contact">Contact</a>
     </nav>
-    <a class="nav__lang" href="../clipboar.html" hreflang="it" lang="it" data-lang-switch>IT<span class="visually-hidden"> – versione italiana</span></a>
-    <div class="deckmenu" data-deckmenu>
-      <button class="theme-toggle" type="button" aria-expanded="false" aria-controls="deckmenu" data-deckmenu-toggle>
-        <span class="visually-hidden">Theme and deck back</span>
-        <svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
-        <svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
-      </button>
-      <div class="deckmenu__panel" id="deckmenu" data-deckmenu-panel hidden>
-        <fieldset class="deckmenu__group">
-          <legend class="deckmenu__legend">Theme</legend>
-          <div class="deckmenu__themes">
-            <label class="chip"><input type="radio" name="ldb-theme" value="light" data-theme-choice><span>Light</span></label>
-            <label class="chip"><input type="radio" name="ldb-theme" value="dark" data-theme-choice><span>Dark</span></label>
-          </div>
-        </fieldset>
-        <fieldset class="deckmenu__group">
-          <legend class="deckmenu__legend">Deck back</legend>
-          <div class="deckmenu__backs">
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="graffa" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Lattice</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="rosa" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Rosette</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="cerchio" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Rings</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="napoletana" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Scroll</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="zanne" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Tusks</span></label>
-            <label class="opt"><input type="radio" name="ldb-deck-back" value="polvere" data-back-choice><span class="back opt__swatch" aria-hidden="true"><span class="back__lattice"></span></span><span class="visually-hidden">Dust</span></label>
-          </div>
-        </fieldset>
-      </div>
+    <div class="utilities">
+      <a class="language" href="../clipboar.html" hreflang="it" lang="it" data-lang-switch>IT <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      <button class="theme" aria-label="Light theme" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sun"/></svg><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="pages"><svg aria-hidden="true"><use href="#i-menu"/></svg><svg aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
   </header>
-
-  <nav class="deckbar" data-deckbar aria-label="Deck of sections">
-    <div class="deckbar__scrim" data-deckbar-scrim></div>
-    <button class="deckbar__thumb" type="button" aria-expanded="false" aria-controls="deckbar-fan">
-      <span class="visually-hidden">Page sections</span>
-      <span class="mini mini--back" aria-hidden="true"></span>
-      <span class="mini mini--back" aria-hidden="true"></span>
-      <span class="mini mini--face" aria-hidden="true"><svg><use href="#pip-spade"/></svg></span>
-    </button>
-    <ol class="deckbar__fan" id="deckbar-fan">
-      <li><a class="dcard" href="#top" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Clipboar</span></span></a></li>
-      <li><a class="dcard dcard--red" href="#effect" data-suit="heart"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-heart"/></svg><span class="dcard__text">The effect</span></span></a></li>
-      <li><a class="dcard" href="#method" data-suit="club"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-club"/></svg><span class="dcard__text">The method</span></span></a></li>
-      <li><a class="dcard dcard--red" href="#proof" data-suit="diamond"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-diamond"/></svg><span class="dcard__text">The proof</span></span></a></li>
-      <li><a class="dcard" href="#contact" data-suit="spade"><span class="dcard__label"><svg aria-hidden="true"><use href="#pip-spade"/></svg><span class="dcard__text">Contact</span></span></a></li>
-    </ol>
+  <nav class="rail" aria-label="Sections">
+      <a href="#top"><span>Clipboar</span></a>
+      <a href="#effect"><span>In use</span></a>
+      <a href="#method"><span>Architecture</span></a>
+      <a href="#proof"><span>Tests</span></a>
+      <a href="#contact"><span>Contact</span></a>
   </nav>
-
-  <main id="top">
+  <main>
     <section class="case-hero" aria-labelledby="case-title">
       <div class="case-hero__stage">
         <div class="case-hero__text">
-          <a class="case-back" href="index.html#clipboar"><svg aria-hidden="true"><use href="#i-back"/></svg>The repertoire</a>
+          <a class="case-back" href="index.html#clipboar"><svg aria-hidden="true"><use href="#i-back"/></svg>Projects</a>
           <h1 id="case-title" class="case-title"><img class="case-title__icon" src="../assets/clipboar/icon.svg" alt="" width="128" height="128">Clipboar</h1>
           <p class="case-tag">The clipboard that remembers</p>
           <p class="case-lede">Clipboard history for the browser and the Windows desktop. Your clips stay on your computer, encryption is optional, and the browser and the desktop app sync locally.</p>
@@ -118,12 +82,12 @@
             <div><dt>Code</dt><dd>Over 300 commits, open source soon (MIT)</dd></div>
           </dl>
           <div class="hero__actions">
-            <a class="btn btn--primary" href="#effect">See the effect <svg aria-hidden="true"><use href="#i-down"/></svg></a>
+            <a class="btn btn--primary" href="#effect">See it in use <svg aria-hidden="true"><use href="#i-down"/></svg></a>
             <a class="btn btn--ghost" href="https://github.com/lodebla" rel="me noopener" target="_blank"><svg aria-hidden="true"><use href="#i-github"/></svg> GitHub</a>
           </div>
         </div>
         <figure class="shot shot--hero">
-          <div class="shot__card"><img src="../assets/clipboar/tooltip.webp" alt="The Clipboar Tooltip, in its Italian interface, open below the Message field: category tabs, search and a list of recent clips, the first one highlighted." width="1360" height="1506" fetchpriority="high"></div>
+          <button class="zoom" aria-label="Enlarge screenshot"><img src="../assets/clipboar/tooltip.webp" alt="The Clipboar Tooltip, in its Italian interface, open below the Message field: category tabs, search and a list of recent clips, the first one highlighted." width="1360" height="1506" fetchpriority="high"><svg aria-hidden="true"><use href="#i-zoom"/></svg></button>
           <figcaption>The Tooltip, next to the field you are typing in. Real screenshot of the Italian interface, sample data.</figcaption>
         </figure>
       </div>
@@ -131,7 +95,7 @@
 
     <section id="effect" class="case-section" aria-labelledby="effect-title">
       <header class="section-head">
-        <h2 id="effect-title">The effect</h2>
+        <h2 id="effect-title">In use</h2>
         <p>You copy as usual. Clipboar remembers everything and puts the right clip back in your hand, right where you are typing.</p>
       </header>
       <ol class="moves">
@@ -144,7 +108,7 @@
             <p class="keys"><span>Popup</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd></p>
           </div>
           <figure class="shot shot--portrait" data-reveal>
-            <div class="shot__card"><img src="../assets/clipboar/popup.webp" alt="The Clipboar extension popup, in its Italian interface: category tabs with counts, search, filters and the first clips in the history." width="800" height="1200" loading="lazy"></div>
+            <button class="zoom" aria-label="Enlarge screenshot"><img src="../assets/clipboar/popup.webp" alt="The Clipboar extension popup, in its Italian interface: category tabs with counts, search, filters and the first clips in the history." width="800" height="1200" loading="lazy"><svg aria-hidden="true"><use href="#i-zoom"/></svg></button>
             <figcaption>The extension popup. Real screenshot of the Italian interface, sample data.</figcaption>
           </figure>
         </li>
@@ -156,7 +120,7 @@
             <p class="keys"><span>Tooltip</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> <span>Quick Armory</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></p>
           </div>
           <figure class="shot" data-reveal>
-            <div class="shot__card"><img src="../assets/clipboar/armory.webp" alt="Clipboar's Quick Armory, in its Italian interface: categories on the left, three clips in a carousel with the second selected, and the keys to scroll, paste and close." width="1520" height="632" loading="lazy"></div>
+            <button class="zoom" aria-label="Enlarge screenshot"><img src="../assets/clipboar/armory.webp" alt="Clipboar's Quick Armory, in its Italian interface: categories on the left, three clips in a carousel with the second selected, and the keys to scroll, paste and close." width="1520" height="632" loading="lazy"><svg aria-hidden="true"><use href="#i-zoom"/></svg></button>
             <figcaption>Quick Armory. Real screenshot of the Italian interface, sample data.</figcaption>
           </figure>
         </li>
@@ -174,7 +138,7 @@
     <section id="method" class="case-method" aria-labelledby="method-title">
       <div class="case-method__inner">
         <header class="section-head">
-          <h2 id="method-title">The method</h2>
+          <h2 id="method-title">Architecture</h2>
           <p>Two surfaces, one history. The extension and the desktop app talk only on your computer, and only after they have recognized each other.</p>
         </header>
         <ol class="route" data-route aria-label="The path of a clip from the browser to the desktop">
@@ -230,8 +194,8 @@
 
     <section id="proof" class="case-section" aria-labelledby="proof-title">
       <header class="section-head">
-        <h2 id="proof-title">The proof</h2>
-        <p>A trick is rehearsed a hundred times before it's performed for anyone.</p>
+        <h2 id="proof-title">Tests and releases</h2>
+        <p>From the first test to the installer.</p>
       </header>
       <dl class="ledger">
         <div><dt>Unit tests</dt><dd>About 2,000 with Vitest, across shared logic, security and integration.</dd></div>
@@ -242,49 +206,20 @@
       </dl>
     </section>
 
-    <section id="contact" class="contact" aria-labelledby="contact-title">
-      <header class="section-head section-head--center">
-        <h2 id="contact-title">Want to see it live?</h2>
-        <p>The code will be public soon, under the MIT license. Meanwhile I'm happy to show it to you: pick a card.</p>
-      </header>
-      <ul class="fan" data-fan>
-        <li>
-          <a class="fcard" href="mailto:lorenzo.cv@deblasiis.uk">
-            <span class="idx idx--tl suit-red" aria-hidden="true">E<svg><use href="#pip-heart"/></svg></span>
-            <svg class="fcard__icon" aria-hidden="true"><use href="#i-mail"/></svg>
-            <span class="fcard__name">Email</span>
-            <span class="fcard__detail">lorenzo.cv@deblasiis.uk</span>
-          </a>
-        </li>
-        <li>
-          <a class="fcard" href="https://www.linkedin.com/in/lorenzo-de-blasiis" rel="me noopener" target="_blank">
-            <span class="idx idx--tl" aria-hidden="true">L<svg><use href="#pip-spade"/></svg></span>
-            <svg class="fcard__icon" aria-hidden="true"><use href="#i-linkedin"/></svg>
-            <span class="fcard__name">LinkedIn</span>
-            <span class="fcard__detail">lorenzo-de-blasiis</span>
-          </a>
-        </li>
-        <li>
-          <a class="fcard" href="https://github.com/lodebla" rel="me noopener" target="_blank">
-            <span class="idx idx--tl" aria-hidden="true">G<svg><use href="#pip-club"/></svg></span>
-            <svg class="fcard__icon" aria-hidden="true"><use href="#i-github"/></svg>
-            <span class="fcard__name">GitHub</span>
-            <span class="fcard__detail">lodebla</span>
-          </a>
-        </li>
-      </ul>
-      <p class="case-return"><a class="case-back" href="index.html#repertoire"><svg aria-hidden="true"><use href="#i-back"/></svg>Back to the repertoire</a></p>
+    <dialog aria-label="Enlarged screenshot"><button aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button><img alt=""></dialog>
+    <section id="contact" class="contact">
+      <h2>Want a live demo? <svg aria-hidden="true"><use href="#i-out"/></svg></h2>
+      <div class="mail">
+        <a href="mailto:lorenzo.cv@deblasiis.uk">lorenzo.cv@deblasiis.uk</a>
+        <button class="copy" aria-label="Copy email"><svg aria-hidden="true"><use href="#i-copy"/></svg><svg aria-hidden="true"><use href="#i-check"/></svg></button>
+        <span role="status"></span>
+      </div>
+      <div class="social">
+        <a href="https://www.linkedin.com/in/lorenzo-de-blasiis" rel="me noopener" target="_blank">LinkedIn <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a href="https://github.com/lodebla" rel="me noopener" target="_blank">GitHub <svg aria-hidden="true"><use href="#i-out"/></svg></a>
+      </div>
     </section>
   </main>
-
-  <footer class="footer">
-    <p>© 2026 Lorenzo De Blasiis</p>
-    <p>No tricks in the code: HTML, CSS and a little GSAP.</p>
-  </footer>
-
-  <script src="../assets/vendor/gsap.min.js" defer></script>
-  <script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
-  <script src="../assets/js/main.js?v=11" defer></script>
-  <script src="../assets/js/lang.js?v=2" defer></script>
+  <footer>© 2026 Lorenzo De Blasiis <a href="#top">Back to top <svg aria-hidden="true"><use href="#i-down"/></svg></a></footer>
 </body>
 </html>

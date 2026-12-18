@@ -1,758 +1,255 @@
-// Content is fully visible without this file. Motion only adds the reveal.
 (() => {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hero = document.querySelector('[data-hero]');
-
-  const nav = document.querySelector('[data-nav]');
-  const onScroll = () => nav.toggleAttribute('data-scrolled', window.scrollY > 8);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  deckMenu(reduceMotion);
-
-  // Highlight the nav link of the section in view. The links' fragment ids differ per language, so the
-  // map and the observations are rebuilt whenever the language switch rewrites the page.
-  let links = new Map();
-  const spy = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      const link = links.get(e.target.id);
-      if (link && e.isIntersecting) {
-        links.forEach((l) => l.removeAttribute('aria-current'));
-        link.setAttribute('aria-current', 'true');
-      }
-    }
-  }, { rootMargin: '-45% 0px -50% 0px' });
-  const bindNav = () => {
-    spy.disconnect();
-    links = new Map([...document.querySelectorAll('.nav__links a')].map((a) => [a.hash.slice(1), a]));
-    links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+  const root = document.documentElement;
+  root.classList.add('js');
+  const $ = sel => document.querySelector(sel);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const compact = matchMedia('(max-width: 850px)');
+  const clamp = n => Math.min(1, Math.max(0, n));
+  const store = (key, value) => {
+    try { localStorage.setItem(key, value); } catch { /* Per-page preferences still work. */ }
   };
-  bindNav();
+  const pressed = (el, yes) => el.setAttribute('aria-pressed', String(yes));
+  const theme = $('.theme');
+  function syncTheme() {
+    pressed(theme, root.dataset.theme === 'light');
+    $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+  }
+  syncTheme();
+  theme.onclick = () => {
+    const switchTheme = () => {
+      root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+      store('ldb-theme', root.dataset.theme);
+      syncTheme();
+      $('.stage')?.dispatchEvent(new Event('paint'));
+    };
+    if (!document.startViewTransition || reduced.matches) return switchTheme();
+    const rect = theme.getBoundingClientRect();
+    const origin = `${rect.x + rect.width/2}px ${rect.y + rect.height/2}px`;
+    const transition = document.startViewTransition(switchTheme);
+    transition.ready.then(() => {
+      root.animate({clipPath:[`circle(0 at ${origin})`, `circle(150vmax at ${origin})`]}, {
+        duration:620, easing:'cubic-bezier(.16,1,.3,1)', pseudoElement:'::view-transition-new(root)'
+      });
+    }, () => {});
+  };
 
-  if (hero && !reduceMotion) suitDust(hero);
+  const menu = $('.menu');
+  const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
+  menu.onclick = () => menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      closeMenu(); menu.focus();
+    }
+  });
+  document.addEventListener('focusin', e => { if (!e.target.closest('.bar')) closeMenu(); });
+  compact.addEventListener('change', closeMenu);
+
+  const copy = $('.copy');
+  let feedback;
+  copy.onclick = async () => {
+    const address = $('.mail a');
+    try {
+      await navigator.clipboard.writeText(address.textContent);
+      copy.classList.add('ok');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(address);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    }
+    const en = root.lang === 'en';
+    const status = $('.mail [role=status]');
+    status.textContent = copy.classList.contains('ok') ? (en ? 'Copied' : 'Copiata') : (en ? 'Select Copy' : 'Scegli Copia');
+    clearTimeout(feedback);
+    feedback = setTimeout(() => { status.textContent = ''; copy.classList.remove('ok'); }, 1800);
+  };
+
+  const modal = $('dialog');
+  if (modal) {
+    for (const zoom of document.querySelectorAll('.zoom')) {
+      zoom.onclick = () => {
+        const source = zoom.querySelector('img');
+        const image = modal.querySelector('img');
+        image.src = source.src;
+        image.alt = source.alt;
+        modal.showModal();
+      };
+    }
+    modal.onclick = () => modal.close();
+  }
+
+  // Positions are measured only on layout changes, not on every frame of a drag.
+  const rail = [...document.querySelectorAll('.rail a')];
+  const targets = rail.map(a => $(a.hash));
+  const chapters = [...document.querySelectorAll('.work article')];
+  const panels = chapters.map(article => article.querySelector('details'));
+  const stage = $('.stage');
+  const canvas = $('.lens canvas');
+  const pause = $('.pause');
+  let active, total, stops, anchors, pending = false;
+  let visible = false, paused = reduced.matches, raf = 0, last = 0;
+  let x = 0, y = 0, aimX = 0, aimY = 0, yaw = 0, pitch = 0, drift = 0, clock = 0;
+  let pointer, chapter = 0, goal = 0, reveal = 0;
+  const pose = { x:0, y:0, roll:0, chapter:0, clock:0, reveal:0 };
+  const paint = new CustomEvent('pose', { detail:pose });
+  const request = () => {
+    if (visible && !document.hidden && !raf) raf = requestAnimationFrame(frame);
+  };
+  function frame(now) {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const dt = Math.min(64, now - last);
+    const automatic = !paused && !pointer;
+    if (automatic && dt < 30) return request();
+    last = now;
+    if (automatic) clock += dt * .001;
+    const ease = reduced.matches ? 1 : 1 - Math.exp(-dt / 108);
+    x += (pitch + aimX - x) * ease;
+    y += (yaw + aimY - y) * ease;
+    chapter += (goal - chapter) * ease;
+    if (!pointer && !reduced.matches) {
+      yaw += drift * dt;
+      drift *= Math.exp(-dt / 255);
+    }
+    pose.reveal += (reveal - pose.reveal) * (reduced.matches ? 1 : 1 - Math.exp(-dt / 260));
+    const moving = Math.abs(x-pitch-aimX) + Math.abs(y-yaw-aimY) +
+      Math.abs(goal-chapter) + Math.abs(reveal-pose.reveal) > .0005;
+    pose.x = x + .14 * Math.sin(clock * .57);
+    pose.y = y + .25 * Math.sin(clock * .36);
+    pose.clock = clock;
+    pose.chapter = chapter;
+    pose.roll = (reduced.matches ? 0 : .95 * Math.sin(chapter * Math.PI)) + .11 * Math.sin(clock * .5);
+    if (stage.classList.contains('live')) stage.dispatchEvent(paint);
+    else {
+      const shape = String(Math.round(chapter));
+      if (stage.dataset.form !== shape) {
+        stage.dataset.form = shape;
+        stage.style.setProperty('--poster', `url('../form-${shape}.webp')`);
+      }
+      stage.style.setProperty('--turn', `rotate(${pose.y+pose.roll}rad) scaleY(${.96+.04*Math.cos(pose.x*2)})`);
+    }
+    if (automatic || moving) request();
+  }
+  function scroll() {
+    pending = false;
+    const pos = window.scrollY;
+    root.style.setProperty('--progress', clamp(pos / total));
+    const current = pos >= total - 2 ? rail.length - 1 : Math.max(0, stops.findLastIndex(top => pos >= top));
+    if (active !== current) {
+      active = current;
+      rail.forEach((link, i) => {
+        if (i === active) link.setAttribute('aria-current','location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    if (!stage) return;
+    let next = 0;
+    for (const top of anchors) {
+      const f = clamp((pos - top) / (innerHeight * (compact.matches ? .28 : .55)) + 1);
+      next += f*f*(3-2*f);
+    }
+    goal = reduced.matches ? Math.round(next) : next;
+    reveal = panels[Math.round(goal)-1]?.open ? 1 : 0;
+    stage.classList.toggle('exposed', Boolean(reveal));
+    request();
+  }
+  function measure() {
+    const offset = $('.bar').offsetHeight;
+    const cover = offset + (stage && compact.matches && getComputedStyle(stage).position === 'sticky' ? stage.offsetHeight : 0);
+    const top = el => el.getBoundingClientRect().top + scrollY;
+    anchors = chapters.map(el => top(el) - cover);
+    stops = targets.map(el => top(el) - (chapters.includes(el) ? cover : offset) - innerHeight * .17);
+    total = Math.max(1, root.scrollHeight - innerHeight);
+    scroll();
+  }
+  addEventListener('scroll', () => {
+    if (!pending) { pending = true; requestAnimationFrame(scroll); }
+  }, {passive:true});
+  new ResizeObserver(measure).observe(document.body);
+  addEventListener('resize',measure);
+  document.addEventListener('ldb:lang',measure);
+  measure();
+
+  if (stage) {
+    for (const panel of panels) panel.addEventListener('toggle', measure);
+    const swatches = [...document.querySelectorAll('.palette button')];
+    const tint = i => {
+      root.dataset.tint = String(i);
+      swatches.forEach((b,j) => pressed(b,i===j));
+    };
+    tint(Number(root.dataset.tint) || 0);
+    swatches.forEach((b,i) => b.onclick = () => { tint(i); store('ldb-tint', i); });
+    pressed(pause,paused);
+    pause.onclick = () => { paused = !paused; pressed(pause,paused); request(); };
+    reduced.addEventListener('change', () => {
+      paused = reduced.matches;
+      drift = aimX = aimY = 0;
+      pressed(pause,paused); measure();
+    });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) { chapter = goal; request(); }
+    }).observe(stage);
+    stage.addEventListener('paint',request);
+    document.addEventListener('visibilitychange',request);
+    canvas.onpointerdown = e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      pointer = e;
+      yaw += aimY; pitch += aimX;
+      drift = aimX = aimY = 0;
+      request();
+    };
+    canvas.onpointermove = e => {
+      if (pointer && pointer.pointerId === e.pointerId) {
+        const scale = 5 / canvas.clientWidth;
+        const dx = (e.clientX - pointer.clientX) * scale;
+        yaw += dx;
+        pitch += (e.clientY - pointer.clientY) * scale;
+        drift = Math.max(-.009, Math.min(.009, dx / Math.max(10, e.timeStamp - pointer.timeStamp)));
+        pointer = e;
+      } else if (!pointer && e.pointerType === 'mouse' && !reduced.matches && !paused) {
+        aimX = .65 * (e.offsetY / canvas.clientHeight - .5);
+        aimY = .9 * (e.offsetX / canvas.clientWidth - .5);
+      }
+      request();
+    };
+    canvas.onpointerleave = () => { aimX = aimY = 0; request(); };
+    canvas.onlostpointercapture = e => {
+      if (pointer?.pointerId !== e.pointerId) return;
+      if (paused || e.timeStamp - pointer.timeStamp > 80) drift = 0;
+      pointer = null;
+      request();
+    };
+    canvas.onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Home') yaw = pitch = drift = 0;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') yaw += e.key === 'ArrowLeft' ? -.32 : .32;
+      else pitch += e.key === 'ArrowUp' ? -.32 : .32;
+      request();
+    };
+  }
 
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
-  deckbar(reduceMotion);
-
-  gsap.matchMedia().add({
-    desktop: '(min-width: 861px) and (prefers-reduced-motion: no-preference)',
-    mobile: '(max-width: 860px) and (prefers-reduced-motion: no-preference)',
-    phone: '(max-width: 560px) and (prefers-reduced-motion: no-preference)',
-    fine: '(pointer: fine)',
-  }, ({ conditions: { desktop, mobile, phone, fine } }) => {
-    if (!desktop && !mobile) return;
-    // Each piece runs only on the page that has it (home, or a project page).
-    const cleanup = hero ? chosenCard(desktop, fine) : undefined;
-    tricks(mobile);
-    if (document.querySelector('[data-deck]')) deck(mobile);
-    if (!phone && document.querySelector('[data-fan]')) contactFan();
-    routine(mobile);
-    return cleanup;
+  gsap.matchMedia().add('(prefers-reduced-motion:no-preference)', () => {
+    if (stage) {
+      gsap.from('.lens', {rotate:-34,scale:.66,duration:1.35,ease:'expo.out'});
+      gsap.from('.hero h1 span,.hero h1 em,.role,.intro,.hero__actions', {
+        y:26, opacity:0, stagger:.062, duration:.84, ease:'power3.out', clearProps:'transform,opacity'
+      });
+    }
+    for (const block of document.querySelectorAll('.demo,.route,.stack')) {
+      gsap.from(block.querySelectorAll('[data-step],.hop,.stack li'), {
+        x:-22,opacity:.08,stagger:.095,duration:.55,ease:'power2.out',
+        scrollTrigger:{trigger:block,start:'top 94%',toggleActions:'play none none reset'}
+      });
+    }
+    for (const shot of document.querySelectorAll('.shot')) {
+      gsap.from(shot,{rotation:4,scale:.9,y:48,ease:'none',
+        scrollTrigger:{trigger:shot,start:'top bottom',end:'center 62%',scrub:.38}});
+    }
   });
-
-  // 1. Hero: a fan is offered, the chosen card lifts out, turns over, and lands.
-  function chosenCard(desktop, fine) {
-    const table = document.querySelector('[data-table]');
-    const hand = table.querySelector('[data-hand]');
-    const slots = gsap.utils.toArray('[data-slot]', hand);
-    const chosen = hand.querySelector('.slot--chosen');
-    const card = hand.querySelector('[data-flip]');
-    const [back, face] = card.querySelectorAll('.pcard__side');
-    const shadow = hand.querySelector('[data-shadow]');
-    const decoys = hand.querySelectorAll('.decoy');
-    const hint = table.querySelector('.hero__hint');
-    const step = desktop ? 8 : 5.5;
-
-    gsap.fromTo(slots, { rotation: 0 }, {
-      rotation: (i) => (i - 2) * step, duration: 1.4, delay: 0.2, ease: 'expo.out',
-      stagger: { each: 0.03, from: 'center' },
-    });
-    gsap.fromTo(chosen, { yPercent: 0 }, { yPercent: -7, duration: 1.2, delay: 0.55, ease: 'expo.out' });
-
-    const tl = gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: desktop
-        ? { trigger: hero, start: 'top top', end: '+=140%', pin: true, scrub: 0.7 }
-        : { trigger: table, start: 'center 52%', end: '+=120%', pin: true, scrub: 0.7 },
-    });
-    tl
-      // Lift: the card leaves the fan, the rest of the deck is put away.
-      .fromTo(card,
-        { rotationX: 0, rotationY: 0, rotation: -3, yPercent: 0, scale: 1, transformPerspective: 1200, '--sheen': '150%' },
-        { yPercent: -16, scale: 1.07, rotation: -1, duration: 0.3, ease: 'power2.out' }, 0)
-      .fromTo(shadow, { opacity: 0.4, yPercent: 3, scale: 1 }, { opacity: 0.22, yPercent: 11, scale: 1.12, duration: 0.3, ease: 'power2.out' }, 0)
-      .to(decoys, { yPercent: 70, autoAlpha: 0, duration: 0.3, ease: 'power2.in', stagger: 0.02 }, 0.02)
-      .to(hint, { autoAlpha: 0, y: -6, duration: 0.12 }, 0)
-      // Turn: light runs across the stock, the shadow thins as the card goes edge-on.
-      .to(card, { rotationY: 180, duration: 0.45, ease: 'power1.inOut' }, 0.3)
-      .to(card, { '--sheen': '-50%', duration: 0.45 }, 0.3)
-      .fromTo(back, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.001 }, 0.525)
-      .fromTo(face, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001 }, 0.525)
-      .to(shadow, { scaleX: 0.14, duration: 0.225, ease: 'power1.in' }, 0.3)
-      .to(shadow, { scaleX: 1.12, duration: 0.225, ease: 'power1.out' }, 0.525)
-      // Land: back on the table, face up.
-      .to(card, { yPercent: 0, scale: 1, rotation: 3, duration: 0.25, ease: 'power3.inOut' }, 0.75)
-      .to(shadow, { opacity: 0.42, yPercent: 3, scale: 1, duration: 0.25, ease: 'power3.inOut' }, 0.75);
-
-    if (!fine) return undefined;
-    // Held in the hand: the fan tilts toward the pointer.
-    gsap.set(hand, { transformPerspective: 900 });
-    const rx = gsap.quickTo(hand, 'rotationX', { duration: 0.6, ease: 'power3.out' });
-    const ry = gsap.quickTo(hand, 'rotationY', { duration: 0.6, ease: 'power3.out' });
-    const clamp = gsap.utils.clamp(-0.5, 0.5);
-    const move = (e) => {
-      const r = table.getBoundingClientRect();
-      ry(clamp((e.clientX - r.left) / r.width - 0.5) * 16);
-      rx(clamp((e.clientY - r.top) / r.height - 0.5) * -12);
-    };
-    const leave = () => { rx(0); ry(0); };
-    hero.addEventListener('pointermove', move);
-    hero.addEventListener('pointerleave', leave);
-    return () => {
-      hero.removeEventListener('pointermove', move);
-      hero.removeEventListener('pointerleave', leave);
-    };
-  }
-
-  // 2. Tricks: the effect card slides off the method, a curtain opens.
-  function tricks(mobile) {
-    document.querySelectorAll('[data-trick]').forEach((trick) => {
-      const face = trick.querySelector('.face');
-      const curtain = trick.querySelector('[data-curtain]');
-      const mirrored = trick.classList.contains('trick--flip');
-      const closed = mobile
-        ? 'inset(0% 0% 100% 0% round 12px)'
-        : mirrored ? 'inset(0% 100% 0% 0% round 12px)' : 'inset(0% 0% 0% 100% round 12px)';
-
-      gsap.timeline({
-        defaults: { ease: 'none' },
-        // Desktop opens the method while the trick is still in the lower half of the screen.
-        scrollTrigger: { trigger: trick, start: 'top 85%', end: mobile ? 'bottom 75%' : 'top 35%', scrub: 0.5 },
-      })
-        .fromTo(face,
-          { xPercent: mobile ? 0 : mirrored ? -22 : 22, rotation: mobile ? 0 : mirrored ? 3 : -3, y: mobile ? 0 : 24 },
-          { xPercent: 0, rotation: 0, y: 0, duration: 1 })
-        .fromTo(curtain, { clipPath: closed }, { clipPath: 'inset(0% 0% 0% 0% round 12px)', duration: 1 }, 0.15);
-
-      // The demo inside the card plays once, as a list.
-      gsap.from(trick.querySelectorAll('[data-step]'), {
-        autoAlpha: 0, y: 10, duration: 0.6, ease: 'expo.out', stagger: 0.09,
-        scrollTrigger: { trigger: face, start: 'top 70%', once: true },
-      });
-    });
-  }
-
-  // 3. Tech deck: a squared deck on the table, then a turnover wave.
-  //    Desktop spreads it (one ribbon, or the 3 x 3 tableau below 1100px); phones deal it into the tableau.
-  function deck(mobile) {
-    const deckEl = document.querySelector('[data-deck]');
-    // Desktop pins the whole table (bio + cards) so the text stays in view while cards play.
-    const pinEl = mobile ? deckEl : deckEl.closest('[data-pin]');
-    const cards = gsap.utils.toArray('[data-card]', deckEl);
-    const midIndex = Math.floor(cards.length / 2);
-    const mid = cards[midIndex];
-    // Mobile: centred between the nav and the floating deck (bottom-right) when it fits, else pinned under the nav.
-    const mobileStart = () => {
-      const top = nav.offsetHeight;
-      const thumb = document.querySelector('.deckbar__thumb')?.getBoundingClientRect();
-      const room = (thumb?.height ? thumb.top : window.innerHeight) - top;
-      return pinEl.offsetHeight <= room ? `center ${top + room / 2}px` : `top ${top}px`;
-    };
-
-    const tl = gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: {
-        trigger: pinEl, pin: true, scrub: 0.6, invalidateOnRefresh: true,
-        start: mobile ? mobileStart : () => (pinEl.offsetHeight < window.innerHeight - 80 ? 'center 54%' : 'bottom bottom'),
-        end: '+=120%',
-      },
-    });
-
-    // Squared deck: every card starts on the middle card's spot, a hair off like a real stack.
-    const squared = (card, i) => ({
-      x: () => mid.offsetLeft - card.offsetLeft + i * 0.8,
-      y: () => mid.offsetTop - card.offsetTop - i * 0.8,
-      rotation: (i - midIndex) * 0.7,
-    });
-    let turnAt = (i) => 1.15 + i * 0.13;
-    if (mobile) {
-      // Dealt one by one from the top of the deck; the middle card is already home, so it goes last.
-      const order = [...cards.filter((c) => c !== mid), mid];
-      const step = 0.12, travel = 0.4;
-      gsap.set(order, { zIndex: (r) => order.length - r });
-      order.forEach((card, r) => {
-        tl.fromTo(card, squared(card, cards.indexOf(card)),
-          { x: 0, y: 0, rotation: 0, duration: travel, ease: 'power3.out' }, 0.05 + r * step);
-      });
-      // The wave starts once the last travelling card has landed.
-      const landed = 0.05 + (order.length - 2) * step + travel;
-      turnAt = (i) => landed + 0.05 + i * 0.1;
-    } else {
-      cards.forEach((card, i) => {
-        tl.fromTo(card, squared(card, i), { x: 0, y: 0, rotation: 0, duration: 1, ease: 'power2.inOut' }, i * 0.025);
-      });
-    }
-
-    cards.forEach((card, i) => {
-      const inner = card.querySelector('.tcard__inner');
-      const back = card.querySelector('.tcard__back');
-      const face = card.querySelector('.tcard__face');
-      const t = turnAt(i);
-      tl.fromTo(inner,
-        { rotationY: 180, z: 0, transformPerspective: 800 },
-        { rotationY: 90, z: mobile ? 40 : 70, duration: 0.22, ease: 'power1.in' }, t)
-        .to(inner, { rotationY: 0, z: 0, duration: 0.22, ease: 'power1.out' }, t + 0.22)
-        .fromTo(back, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.001 }, t + 0.22)
-        .fromTo(face, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.001 }, t + 0.22);
-    });
-  }
-
-  // 4. Contacts: three cards fan out of the deck.
-  function contactFan() {
-    const [a, , c] = document.querySelectorAll('[data-fan] li');
-    gsap.timeline({ scrollTrigger: { trigger: '[data-fan]', start: 'top 80%', once: true } })
-      .from(a, { xPercent: 108, rotation: 0, y: 0, duration: 0.9, ease: 'expo.out' }, 0)
-      .from(c, { xPercent: -108, rotation: 0, y: 0, duration: 0.9, ease: 'expo.out' }, 0);
-  }
-
-  // 5. Project page: screenshots are dealt face up as they arrive; the sync route lights up hop by hop.
-  function routine(mobile) {
-    gsap.utils.toArray('[data-reveal]').forEach((shot) => {
-      gsap.fromTo(shot,
-        { clipPath: 'inset(0% 0% 100% 0% round 12px)', y: 32, rotation: mobile ? 0 : 2 },
-        { clipPath: 'inset(0% 0% 0% 0% round 12px)', y: 0, rotation: 0, ease: 'none',
-          scrollTrigger: { trigger: shot, start: 'top 92%', end: 'top 55%', scrub: 0.5 } });
-    });
-
-    const route = document.querySelector('[data-route]');
-    if (!route) return;
-    const hops = route.querySelectorAll('[data-hop]');
-    const wires = route.querySelectorAll('[data-wire]');
-    const tl = gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: { trigger: route, start: 'top 85%', end: mobile ? 'bottom 70%' : 'bottom 75%', scrub: 0.5 },
-    });
-    hops.forEach((hop, i) => {
-      tl.fromTo(hop, { autoAlpha: 0.2, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.35 }, i * 0.7);
-      // CSS turns --draw into scaleX on wide screens and scaleY when the route is stacked.
-      if (wires[i]) tl.fromTo(wires[i], { '--draw': 0 }, { '--draw': 1, duration: 0.35 }, i * 0.7 + 0.35);
-    });
-  }
-
-  // 6. Deck scrollbar. Touch: a small deck sits bottom-right and fans out. Desktop: the same section
-  //    cards are tucked behind the right edge where their sections begin, the current one face up; the
-  //    small deck is the scroll thumb, follows the scroll continuously and rides over them. A tucked
-  //    card is drawn out on hover (CSS) and jumps to its section when clicked.
-  function deckbar(reduce) {
-    const bar = document.querySelector('[data-deckbar]');
-    if (!bar) return;
-    const root = document.documentElement;
-    const fan = bar.querySelector('.deckbar__fan');
-    const thumb = bar.querySelector('.deckbar__thumb');
-    const face = thumb.querySelector('.mini--face');
-    const facePip = face.querySelector('use');
-    const scrim = bar.querySelector('[data-deckbar-scrim]');
-    const desktopQuery = window.matchMedia('(min-width: 861px) and (pointer: fine)');
-    const dur = (s) => (reduce ? 0 : s);
-    const rad = (deg) => (deg * Math.PI) / 180;
-    // Cards in flight between the rail and the thumb ride a layer that follows the thumb, above the rail.
-    const fx = document.createElement('div');
-    fx.className = 'deckbar__fx';
-    fx.setAttribute('aria-hidden', 'true');
-    bar.append(fx);
-    let swap = null;
-
-    let cards = [], targets = [], starts = [], ys = [], knots = { scroll: [0], y: [0] };
-    let desktop = false, open = false, active = -1, geo = null, fanTop = 0, thumbY = 0;
-    let openTimer = 0, closeTimer = 0, openScroll = 0;
-    let dragging = false, dragged = false, startY = 0, startThumb = 0;
-
-    // The cards' fragment ids differ per language, so they are re-read after the switch rewrites them.
-    const bind = () => {
-      cards = [...fan.querySelectorAll('.dcard')];
-      targets = cards.map((c) => document.querySelector(c.hash));
-      place();
-    };
-
-    // Each card sits where its section starts along the page, so the gaps on the right edge are the
-    // section lengths. If short sections squeeze the cards together, the whole column is compressed.
-    const place = () => {
-      if (!desktop || !cards.length) return;
-      const span = Math.max(1, fan.clientHeight - cards[0].offsetHeight);
-      const max = Math.max(1, root.scrollHeight - window.innerHeight);
-      starts = targets.map((t) => (t ? t.getBoundingClientRect().top + window.scrollY - 80 : 0));
-      ys = starts.map((s) => Math.min(1, Math.max(0, s / max)) * span);
-      const gap = cards[0].offsetHeight + 4;
-      for (let i = 1; i < ys.length; i++) if (ys[i] < ys[i - 1] + gap) ys[i] = ys[i - 1] + gap;
-      if (ys[ys.length - 1] > span) {
-        const k = span / ys[ys.length - 1];
-        ys = ys.map((y) => y * k);
-      }
-      cards.forEach((c, i) => c.parentElement.style.setProperty('--y', `${Math.round(ys[i])}px`));
-      // The thumb runs piecewise between the cards: level with a card exactly when its section starts,
-      // at the bottom of the rail when the page ends.
-      const scroll = [0], y = [0];
-      starts.forEach((s, i) => {
-        const at = Math.min(max, Math.max(0, s));
-        if (at > scroll[scroll.length - 1]) { scroll.push(at); y.push(ys[i]); }
-        else y[y.length - 1] = Math.max(y[y.length - 1], ys[i]);
-      });
-      if (scroll[scroll.length - 1] < max) { scroll.push(max); y.push(span); }
-      knots = { scroll, y };
-      fanTop = fan.offsetTop + (cards[0].offsetHeight - thumb.offsetHeight) / 2;
-    };
-    // Linear between the knots, clamped at both ends; read either way round for scrolling and dragging.
-    const lerp = (xs, vs, x) => {
-      if (x <= xs[0]) return vs[0];
-      for (let i = 1; i < xs.length; i++) {
-        if (x <= xs[i]) return xs[i] === xs[i - 1] ? vs[i] : vs[i - 1] + ((vs[i] - vs[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
-      }
-      return vs[vs.length - 1];
-    };
-    bind();
-
-    // Exactly one card is face up: the current section's. The thumb's top card carries the same suit.
-    const commit = () => {
-      if (active < 0) return;
-      cards.forEach((c, j) => {
-        if (j === active) { c.setAttribute('data-face', ''); c.setAttribute('aria-current', 'location'); }
-        else { c.removeAttribute('data-face'); c.removeAttribute('aria-current'); }
-      });
-      facePip.setAttribute('href', `#pip-${cards[active].dataset.suit}`);
-      face.classList.toggle('is-red', cards[active].classList.contains('dcard--red'));
-    };
-
-    // Fan geometry (touch only): a gentle arc around a pivot far off the right edge. Each card leaves a
-    // strip of its upper edge uncovered, wide enough for its label; labels turn with their card, never past it.
-    const geometry = () => {
-      const t = thumb.getBoundingClientRect();
-      const tc = { x: t.left + t.width / 2, y: t.top + t.height / 2 };
-      const vw = root.clientWidth;
-      const step = (from, to) => cards.map((_, i) => from + ((to - from) * i) / (cards.length - 1));
-      // The fan rises from just above the thumb in the bottom-right corner.
-      const cw = 170, ch = 112, reach = 560, inset = 22;
-      return { px: vw - inset + reach - cw, py: t.top - ch / 2 - 12, cw, ch, gap: reach - cw, angles: step(26, 0), tc };
-    };
-    // Rotate the card about its pivot end, then push it out along its own axis.
-    const fanned = (i, extra = 0) => {
-      const a = rad(geo.angles[i]), r = geo.gap + extra;
-      return { x: -r * Math.cos(a), y: -r * Math.sin(a), rotation: geo.angles[i] };
-    };
-    const collapsed = (tc) => ({ x: tc.x - geo.px + (0.2 * geo.cw) / 2, y: tc.y - geo.py, rotation: 0, scale: 0.2 });
-    const rest = (i) => fanned(i, i === active ? 14 : 0);
-
-    const openFan = (focusActive) => {
-      clearTimeout(closeTimer);
-      if (open) return;
-      open = true;
-      openScroll = window.scrollY;
-      geo = geometry();
-      bar.setAttribute('data-open', '');
-      thumb.setAttribute('aria-expanded', 'true');
-      cards.forEach((c, i) => {
-        Object.assign(c.style, { width: `${geo.cw}px`, height: `${geo.ch}px`, left: `${geo.px - geo.cw}px`, top: `${geo.py - geo.ch / 2}px` });
-        const delay = reduce ? 0 : i * 0.035;
-        gsap.fromTo(c, { ...collapsed(geo.tc), autoAlpha: 0, transformOrigin: '100% 50%' },
-          { ...rest(i), scale: 1, autoAlpha: 1, duration: dur(0.55), delay, ease: 'expo.out', overwrite: true });
-      });
-      // Cards are hidden until their tween's first frame; focus once they can take it.
-      if (focusActive) gsap.delayedCall(0.05, () => cards[Math.max(active, 0)].focus());
-    };
-
-    const closeFan = (focusThumb) => {
-      clearTimeout(openTimer);
-      if (!open) return;
-      open = false;
-      bar.removeAttribute('data-open');
-      thumb.setAttribute('aria-expanded', 'false');
-      const t = thumb.getBoundingClientRect();
-      const tc = { x: t.left + t.width / 2, y: t.top + t.height / 2 };
-      cards.forEach((c) => {
-        gsap.to(c, { ...collapsed(tc), autoAlpha: 0, duration: dur(0.28), ease: 'power2.in', overwrite: true });
-      });
-      if (focusThumb) thumb.focus();
-    };
-
-    // A loose card for the flights, sized like the thumb's top card; it shows its back when not face up.
-    const flyer = (card, faceUp) => {
-      const el = document.createElement('span');
-      el.className = `dfly${card.classList.contains('dcard--red') ? ' is-red' : ''}`;
-      el.innerHTML = `<span class="dfly__face"><svg><use href="#pip-${card.dataset.suit}"/></svg></span><span class="dfly__back"></span>`;
-      gsap.set(el, { rotationY: faceUp ? 0 : 180, transformPerspective: 400 });
-      return el;
-    };
-    // Where a rail card sits, in the thumb's own coordinates (the top card's centre is 22, 29).
-    const railPos = (card) => {
-      const r = card.getBoundingClientRect(), f = fx.getBoundingClientRect();
-      return { x: r.left + r.width / 2 - (f.left + 22), y: r.top + r.height / 2 - (f.top + 29), scale: r.width / 30 };
-    };
-    // A swap still running when the next section is crossed ends at once, in its final state.
-    const finishSwap = () => {
-      if (!swap) return;
-      const s = swap;
-      swap = null;
-      s.tl.kill();
-      s.cleanup();
-    };
-
-    // Crossing a section, the section's card is drawn out of the rail onto the thumb, turning face up on
-    // the way; the old top card is covered by it and slips beneath the deck.
-    const setActive = (i) => {
-      if (i === active) return;
-      finishSwap();
-      const from = active;
-      active = i;
-      if (from < 0 || reduce) { commit(); return; }
-      // Touch: the small deck's top card just turns over to the new suit.
-      if (!desktop) {
-        gsap.timeline()
-          .to(face, { scaleX: 0, duration: 0.12, ease: 'power1.in', overwrite: true })
-          .call(commit)
-          .to(face, { scaleX: 1, duration: 0.18, ease: 'power1.out' });
-        return;
-      }
-      const card = cards[i];
-      const p = railPos(card);
-      const fly = flyer(card, false);
-      const old = flyer(cards[from], true);
-      fx.append(fly);
-      thumb.prepend(old);
-      card.style.visibility = 'hidden';
-      face.style.opacity = '0';
-      commit();
-      const tl = gsap.timeline({ onComplete: finishSwap });
-      swap = {
-        tl,
-        cleanup: () => {
-          fly.remove(); old.remove();
-          card.style.visibility = ''; card.style.opacity = ''; face.style.opacity = '';
-        },
-      };
-      // One unbroken move: x, size and the turn ease in and out over the whole flight while y bows into a
-      // shallow 8px arc, so nothing stops halfway.
-      const D = 0.56;
-      tl.fromTo(fly, { x: p.x, scale: p.scale }, { x: 0, scale: 1, rotationY: 0, duration: D, ease: 'power2.inOut' }, 0)
-        .fromTo(fly, { y: p.y }, { y: p.y / 2 - 8, duration: D / 2, ease: 'sine.out' }, 0)
-        .to(fly, { y: 0, duration: D / 2, ease: 'sine.in' }, D / 2)
-        // The section card comes back into the rail, face up, as its double leaves the spot.
-        .add(() => { card.style.visibility = ''; }, D * 0.45)
-        .fromTo(card, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'power1.out', immediateRender: false }, D * 0.45)
-        // The old top card stays put until it is covered, then slips beneath the deck.
-        .set(old, { zIndex: 0 }, D - 0.08)
-        .to(old, { x: 3, y: 3, autoAlpha: 0, duration: 0.2, ease: 'power1.out' }, D - 0.08);
-      gsap.set(old, { zIndex: 1 });
-    };
-
-    let ticking = false;
-    const update = () => {
-      ticking = false;
-      // Active section: on desktop the last card the thumb has reached, read from the same offsets the
-      // cards were placed with, so the face always agrees with where the cards sit; on touch, the
-      // section past 40% of the screen.
-      let next = 0;
-      if (desktop && starts.length) {
-        thumbY = lerp(knots.scroll, knots.y, window.scrollY);
-        thumb.style.transform = fx.style.transform = `translate3d(0, ${fanTop + thumbY}px, 0)`;
-        // A last section too short to reach the top is current once the page ends.
-        const max = root.scrollHeight - window.innerHeight;
-        const reached = window.scrollY + 80;
-        starts.forEach((s, i) => { if (Math.min(s, max) <= reached) next = i; });
-      } else {
-        const line = window.innerHeight * 0.4;
-        targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top <= line) next = i; });
-      }
-      if (next !== active) setActive(next);
-      if (!desktop && open && Math.abs(window.scrollY - openScroll) > 40) closeFan(false);
-    };
-    const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-
-    const applyMode = () => {
-      closeFan(false);
-      desktop = desktopQuery.matches;
-      root.classList.toggle('deckbar-on', desktop);
-      // The touch fan and the desktop rail are the same cards: drop the fan's inline geometry when the
-      // rail takes over.
-      cards.forEach((c) => {
-        gsap.killTweensOf(c);
-        gsap.set(c, { clearProps: 'all' });
-      });
-      finishSwap();
-      thumb.style.transform = fx.style.transform = '';
-      // On the rail the thumb is a pointer-only scroll handle; the cards are the keyboard's way in.
-      thumb.tabIndex = desktop ? -1 : 0;
-      if (desktop) thumb.setAttribute('aria-hidden', 'true'); else thumb.removeAttribute('aria-hidden');
-      active = -1;
-      place();
-      update();
-    };
-
-    // Touch: hovering or focusing the deck opens the fan. Desktop never fans.
-    bar.addEventListener('pointerenter', (e) => {
-      if (desktop || e.pointerType !== 'mouse' || dragging) return;
-      clearTimeout(closeTimer);
-      openTimer = setTimeout(() => openFan(false), 90);
-    });
-    bar.addEventListener('pointerleave', () => {
-      if (desktop || dragging) return;
-      clearTimeout(openTimer);
-      closeTimer = setTimeout(() => closeFan(false), 260);
-    });
-
-    // Touch: a tap on the thumb toggles the fan. Desktop: the thumb is only dragged.
-    thumb.addEventListener('click', (e) => {
-      if (dragged || desktop) return;
-      if (open) closeFan(false); else openFan(e.detail === 0);
-    });
-
-    // Desktop: dragging the thumb scrubs the page along the same knots it follows.
-    thumb.addEventListener('pointerdown', (e) => {
-      if (!desktop || e.button !== 0) return;
-      dragging = true; dragged = false; startY = e.clientY; startThumb = thumbY;
-      thumb.setPointerCapture(e.pointerId);
-    });
-    thumb.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const dy = e.clientY - startY;
-      if (!dragged && Math.abs(dy) < 4) return;
-      dragged = true;
-      window.scrollTo({ top: lerp(knots.y, knots.scroll, startThumb + dy), behavior: 'instant' });
-    });
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      // The click that may follow a drag is swallowed above; clear the flag once it has had its chance.
-      if (dragged) setTimeout(() => { dragged = false; }, 0);
-      if (thumb.hasPointerCapture(e.pointerId)) thumb.releasePointerCapture(e.pointerId);
-    };
-    thumb.addEventListener('pointerup', endDrag);
-    thumb.addEventListener('pointercancel', endDrag);
-    thumb.addEventListener('dragstart', (e) => e.preventDefault());
-
-    cards.forEach((c, i) => {
-      const out = () => { if (open) gsap.to(c, { ...fanned(i, 24), duration: dur(0.25), ease: 'power3.out' }); };
-      const back = () => { if (open) gsap.to(c, { ...rest(i), duration: dur(0.3), ease: 'power3.out' }); };
-      c.addEventListener('pointerenter', () => { if (!desktop) out(); });
-      c.addEventListener('pointerleave', () => { if (!desktop) back(); });
-      c.addEventListener('focus', () => { if (!desktop) out(); });
-      c.addEventListener('blur', () => { if (!desktop) back(); });
-      // The link's own jump takes the reader to its section; the touch fan closes behind it.
-      c.addEventListener('click', () => { if (!desktop && open) closeFan(false); });
-    });
-    scrim.addEventListener('click', () => closeFan(false));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) closeFan(true); });
-    bar.addEventListener('focusout', (e) => { if (open && !bar.contains(e.relatedTarget)) closeFan(false); });
-
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', () => { closeFan(false); place(); schedule(); });
-    window.addEventListener('load', () => { place(); schedule(); });
-    ScrollTrigger.addEventListener('refresh', () => { place(); schedule(); });
-    desktopQuery.addEventListener('change', applyMode);
-    // The language switch rewrites the sections' ids and hrefs, so the cards are read again and re-faced.
-    document.addEventListener('ldb:lang', () => { bind(); commit(); schedule(); });
-    root.classList.add('deckbar-ready');
-    applyMode();
-  }
-
-  // Theme and deck back: the head script applies the saved choices before paint; this panel changes them.
-  function deckMenu(reduce) {
-    const root = document.documentElement;
-    const wrap = document.querySelector('[data-deckmenu]');
-    const toggle = wrap?.querySelector('[data-deckmenu-toggle]');
-    const panel = wrap?.querySelector('[data-deckmenu-panel]');
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const system = window.matchMedia('(prefers-color-scheme: dark)');
-    // Both keys are read by the head script in the pages.
-    const themeKey = 'ldb-theme', backKey = 'ldb-deck-back';
-    const backs = ['graffa', 'rosa', 'cerchio', 'napoletana', 'zanne', 'polvere'];
-    const themeChoices = [...document.querySelectorAll('[data-theme-choice]')];
-    const backChoices = [...document.querySelectorAll('[data-back-choice]')];
-
-    const savedTheme = () => {
-      try {
-        const v = localStorage.getItem(themeKey);
-        return v === 'dark' || v === 'light' ? v : null;
-      } catch { return null; }
-    };
-    const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* storage blocked: the choice lasts this visit */ } };
-
-    const applyTheme = (t) => {
-      root.dataset.theme = t;
-      meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
-      for (const r of themeChoices) r.checked = r.value === t;
-    };
-    const applyBack = (b) => {
-      root.dataset.back = backs.includes(b) ? b : 'graffa';
-      for (const r of backChoices) r.checked = r.value === root.dataset.back;
-    };
-
-    applyTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
-    applyBack(root.dataset.back);
-
-    // A choice made on this page wins over the system even when storage is blocked.
-    let picked = false;
-    system.addEventListener('change', (e) => { if (!picked && !savedTheme()) applyTheme(e.matches ? 'dark' : 'light'); });
-
-    for (const r of themeChoices) {
-      r.addEventListener('change', () => {
-        if (!r.checked) return;
-        picked = true;
-        keep(themeKey, r.value);
-        if (reduce || !document.startViewTransition) applyTheme(r.value);
-        else document.startViewTransition(() => applyTheme(r.value));
-      });
-    }
-    for (const r of backChoices) {
-      r.addEventListener('change', () => {
-        if (!r.checked) return;
-        keep(backKey, r.value);
-        applyBack(r.value);
-      });
-    }
-
-    if (!wrap || !toggle || !panel) return;
-    const setOpen = (open) => {
-      panel.hidden = !open;
-      toggle.setAttribute('aria-expanded', String(open));
-    };
-    toggle.addEventListener('click', () => setOpen(panel.hidden));
-    document.addEventListener('pointerdown', (e) => {
-      if (!panel.hidden && !wrap.contains(e.target)) setOpen(false);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); }
-    });
-  }
-
-  // Suit dust: moving the pointer (or a finger) over the hero shakes small pips loose.
-  function suitDust(root) {
-    const canvas = root.querySelector('[data-dust]');
-    const ctx = canvas?.getContext('2d');
-    if (!ctx) return;
-
-    const css = getComputedStyle(document.documentElement);
-    const color = (name) => css.getPropertyValue(name).trim();
-    const pathOf = (id) => {
-      const p = new Path2D();
-      for (const el of document.getElementById(id).children) {
-        if (el.tagName === 'circle') {
-          const cx = +el.getAttribute('cx'), cy = +el.getAttribute('cy'), r = +el.getAttribute('r');
-          p.moveTo(cx + r, cy);
-          p.arc(cx, cy, r, 0, Math.PI * 2);
-        } else {
-          p.addPath(new Path2D(el.getAttribute('d')));
-        }
-      }
-      return p;
-    };
-    const suits = [
-      { path: pathOf('pip-spade'), token: '--ink' },
-      { path: pathOf('pip-heart'), token: '--pip' },
-      { path: pathOf('pip-club'), token: '--deck-ink' },
-      { path: pathOf('pip-diamond'), token: '--pip' },
-    ];
-    let edge;
-    // Colours follow the theme: read them again whenever it changes.
-    const paint = () => {
-      for (const s of suits) s.fill = color(s.token);
-      edge = color('--card');
-    };
-    paint();
-    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    const MAX = 240;
-    const parts = [];
-    let raf = 0, prev = 0, dpr = 1, lastX = null, lastY = null;
-
-    const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(root.clientWidth * dpr);
-      canvas.height = Math.round(root.clientHeight * dpr);
-    };
-    new ResizeObserver(resize).observe(root);
-    resize();
-
-    const add = (x, y, vx, vy) => {
-      parts.push({
-        x, y, vx, vy,
-        r: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 0.008,
-        f: Math.random() * Math.PI * 2, vf: (0.004 + Math.random() * 0.008) * (Math.random() < 0.5 ? -1 : 1),
-        size: 8 + Math.random() * 9, age: 0, life: 900 + Math.random() * 800,
-        suit: suits[(Math.random() * suits.length) | 0],
-      });
-      if (parts.length > MAX) parts.shift();
-      if (!raf) { prev = performance.now(); raf = requestAnimationFrame(tick); }
-    };
-
-    const tick = (now) => {
-      const dt = Math.min(now - prev, 34);
-      prev = now;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const drag = Math.pow(0.985, dt / 16);
-      // A thin card-stock edge keeps every pip readable on paper and on the blue backs.
-      ctx.lineWidth = 18;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = edge;
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.age += dt;
-        if (p.age >= p.life) { parts.splice(i, 1); continue; }
-        p.vx *= drag;
-        p.vy = p.vy * drag + 0.00035 * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.r += p.vr * dt;
-        p.f += p.vf * dt;
-        const fade = 1 - p.age / p.life;
-        const k = (p.size / 100) * (0.55 + 0.45 * Math.min(1, p.age / 140)) * dpr;
-        const flip = Math.cos(p.f);
-        const cos = Math.cos(p.r) * k, sin = Math.sin(p.r) * k;
-        // Rotate in the plane, then squash along x as the pip spins edge-on, like a falling card.
-        ctx.setTransform(cos * flip, sin * flip, -sin, cos, p.x * dpr, p.y * dpr);
-        ctx.translate(-50, -50);
-        ctx.globalAlpha = Math.min(1, fade * 1.6) * 0.95;
-        ctx.stroke(p.suit.path);
-        ctx.fillStyle = p.suit.fill;
-        ctx.fill(p.suit.path);
-      }
-      raf = parts.length ? requestAnimationFrame(tick) : 0;
-      if (!raf) {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    };
-
-    const local = (cx, cy) => {
-      const r = root.getBoundingClientRect();
-      return [cx - r.left, cy - r.top];
-    };
-    const trail = (cx, cy) => {
-      const [x, y] = local(cx, cy);
-      if (lastX === null) { lastX = x; lastY = y; return; }
-      const dx = x - lastX, dy = y - lastY, dist = Math.hypot(dx, dy);
-      if (dist < 7) return;
-      lastX = x; lastY = y;
-      const n = Math.min(4, 1 + Math.floor(dist / 18));
-      for (let i = 0; i < n; i++) {
-        add(x, y, dx * 0.004 + (Math.random() - 0.5) * 0.08, dy * 0.004 + (Math.random() - 0.5) * 0.08 - 0.03);
-      }
-    };
-    const reset = () => { lastX = lastY = null; };
-
-    root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') trail(e.clientX, e.clientY); });
-    root.addEventListener('pointerleave', reset);
-    root.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) trail(t.clientX, t.clientY); }, { passive: true });
-    root.addEventListener('touchend', reset, { passive: true });
-    // A click or tap throws a small burst.
-    root.addEventListener('click', (e) => {
-      const [x, y] = local(e.clientX, e.clientY);
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * Math.PI * 2 + Math.random() * 0.4;
-        const v = 0.14 + Math.random() * 0.2;
-        add(x, y, Math.cos(a) * v, Math.sin(a) * v - 0.05);
-      }
-    });
-  }
 })();
