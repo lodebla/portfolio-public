@@ -1,86 +1,49 @@
-// A closed tube, swept around a different centreline for each chapter. The grid
-// stays put on the GPU: only the pose, the light and the chapter weights change.
+// Inflate an engraved outline along a lens profile. A second, smaller lens
+// forms the stem, so the narrow neck can turn edge-on without folding over.
 (() => {
-  const stage = document.querySelector('.stage');
-  const canvas = stage.querySelector('canvas');
+  const die = document.querySelector('.die');
+  const canvas = die.querySelector('canvas');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' });
   if (!gl) return;
 
   const vertex = `#version 300 es
     precision highp float;
-    uniform vec4 weights;
-    uniform vec3 angle;
-    uniform float lift, split;
+    layout(location=0) in vec3 point;
+    layout(location=1) in vec3 surface;
+    layout(location=2) in vec2 uv;
+    uniform vec2 angle;
     out vec3 normal, position;
     out vec2 path;
-    const float tau = 6.283185307;
     mat2 spin(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
-    vec3 axis(float u) {
-      float s=sin(u), c=cos(u), b=sin(2.*u), d=cos(2.*u);
-      // Knot, heartbeat, paper loop, and a rounded four-lobed socket.
-      vec3 knot = vec3(s + 2.*b, c - 2.*d, -1.02*sin(3.*u))*.89;
-      vec3 pulse = vec3(2.42*s,1.54*b,1.09*c);
-      vec3 loop = vec3(2.06*c,2.1*s,1.35*b);
-      vec3 box = vec3(2.08*c-.28*cos(3.*u),2.08*s+.28*sin(3.*u),1.04*d);
-      return knot*weights.x + pulse*weights.y + loop*weights.z + box*weights.w;
-    }
     vec3 rotate(vec3 v){
       v.yz=spin(angle.x)*v.yz;
       v.xz=spin(angle.y)*v.xz;
-      v.xy=spin(angle.z)*v.xy;
       return v;
     }
     void main() {
-      float u=tau*float(gl_VertexID/65)/320.;
-      float v=tau*float(gl_VertexID%65)/64.;
-      vec3 centre=axis(u);
-      vec3 T=normalize(axis(u+.002)-axis(u-.002));
-      vec3 A=normalize(cross(T,vec3(.001,.002,1.))), B=cross(T,A);
-      float twist=u*2.+.55*sin(3.*u)+lift;
-      vec3 X=cos(twist)*A+sin(twist)*B, Y=cos(twist)*B-sin(twist)*A;
-      float width=.72+.08*cos(3.*u+lift)+.12*(1.-weights.x);
-      float depth=.51+.05*sin(2.*u);
-      vec3 p=centre+width*cos(v)*X+depth*sin(v)*Y;
-      // Three strands follow the same centreline at rest. Between projects
-      // they untangle into intersecting hoops, still in the visitor's grip.
-      if (split > 0.) {
-        float strand=float(gl_InstanceID)-1.;
-        float phase=strand*1.0472;
-        vec3 rim=vec3(cos(u),sin(u),0.);
-        vec3 N=rim*cos(v)+vec3(0.,0.,sin(v));
-        vec3 hoop=(2.44+.16*strand)*rim+.235*N;
-        hoop.yz=spin(phase+.48)*hoop.yz;
-        N.yz=spin(phase+.48)*N.yz;
-        hoop.xy=spin(phase*.55)*hoop.xy;
-        N.xy=spin(phase*.55)*N.xy;
-        p=mix(p,hoop,split);
-        normal=normalize(rotate(mix(normalize(cos(v)*X/width+sin(v)*Y/depth),N,split)));
-      } else {
-        normal=normalize(rotate(cos(v)*X/width+sin(v)*Y/depth));
-      }
-      position=rotate(p);
-      position.y+=.16*weights.x;
-      path=vec2(u,v);
+      position=rotate(point);
+      normal=rotate(surface);
+      path=uv;
       gl_Position=vec4(position.xy/3.64,-position.z*.14,1.-.042*position.z);
     }`;
   const fragment = `#version 300 es
     precision highp float;
     in vec3 position, normal;
     in vec2 path;
-    uniform float light, day, cut;
+    uniform float light, ruby;
     out vec4 color;
     float line(float d,float w){return exp(-abs(d)/w);}
     // Long softboxes and narrow strip lights, reflected at two different depths.
     vec3 studio(vec3 r,float u) {
       float h=r.y+.22*r.x+.12*sin(5.*r.z+u);
       float k=r.x-.32*r.z+.23*r.y;
-      vec3 indigo=vec3(.23,.18,.99), ice=vec3(.56,.82,1.), amber=vec3(1.,.32,.08);
-      vec3 col=vec3(.025,.018,.062)+vec3(.16,.11,.24)*day;
+      vec3 indigo=vec3(.055,.20,.89), ice=vec3(.56,.82,1.), amber=vec3(1.,.32,.08);
+      vec3 col=vec3(.025,.018,.062)+vec3(.012,.018,.046);
       col+=mix(indigo,ice,smoothstep(-.8,.85,r.x))*smoothstep(.0,.91,h)*.82;
       col+=vec3(.95,.91,1.)*(line(h-.68,.025)*1.8+line(h-.62,.009)+line(h-.8,.17)*.55);
       col+=indigo*(line(k+.62,.18)+line(h+.56,.12)*.76);
       col+=ice*(line(k+.63,.017)+line(k-.41,.04)*smoothstep(.1,.6,-r.y));
-      col+=mix(vec3(.92,.36,.83),amber,smoothstep(-.5,.4,r.x))*(1.55*line(h+.8,.09)+line(k-.83,.13));
+      col+=mix(vec3(.53,.73,.96),amber,smoothstep(-.5,.4,r.x))*(1.55*line(h+.8,.09)+line(k-.83,.13));
       col+=vec3(1.,.87,.77)*(line(k-.89,.015)*1.65+line(h+.76,.012));
       return col;
     }
@@ -98,27 +61,17 @@
       float arc=v+.32*sin(u*3.0+light);
       float streak=sin(arc*2.+.4*sin(4.*u));
       float opal=.5+.5*cos(u*3.+v*2.+light);
-      vec3 tint=mix(vec3(.16,.115,.96),vec3(.95,.28,.105),smoothstep(.38,.86,opal));
+      vec3 tint=mix(vec3(.08,.26,.92),vec3(.96,.54,.19),smoothstep(.38,.86,opal));
       col+=tint*(line(streak,.085)*.5+line(streak-.16,.015)*.65);
       col+=vec3(.78,.68,1.)*(line(streak+.24,.009)*.7+line(streak+.3,.01)*.35);
-      col+=vec3(.27,.20,.47)*pow(.5+.5*cos(arc*53.+sin(u*8.)),8.)*.30;
+      col+=vec3(.22,.25,.42)*pow(.5+.5*cos(arc*53.+sin(u*8.)),8.)*.30;
       col*=.54+.46*smoothstep(-1.65,.3,position.z);
       col+=vec3(.7,.78,1.)*pow(1.-face,5.)*1.35;
       col+=vec3(.2,.14,.12)*pow(1.-face,2.);
       vec3 glass=1.-exp(-col*1.68);
-      // Reveal the actual parametric grid beneath the glass as the reader
-      // opens the technical notes. Screen derivatives keep strokes one pixel wide.
-      float sweep=position.y*.115 + position.x*.05 + .56 - 1.33*cut;
-      vec2 uv=path*vec2(80.,16.)/6.283185307;
-      vec2 dist=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.0001));
-      float wire=1.-smoothstep(.15,1.05,min(dist.x,dist.y));
-      vec3 lines=mix(vec3(.71,.64,1.),vec3(.21,.09,.63),day);
-      vec3 base=mix(vec3(.046,.044,.085),vec3(.89,.87,.96),day);
-      vec3 frame=mix(base,lines,wire*(.52+.45*face))+.13*col;
-      float edge=line(sweep,.018)*smoothstep(.01,.12,cut);
-      color=vec4(mix(frame,glass,smoothstep(-.07,.07,sweep))+edge,1.);
+      vec3 garnet=vec3(glass.b*1.14,glass.r*.72,glass.g*.63);
+      color=vec4(mix(glass,garnet,ruby),1.);
     }`;
-
   const program = gl.createProgram();
   for (const [kind, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
     const shader = gl.createShader(kind);
@@ -131,48 +84,71 @@
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
-  const indices = new Uint16Array(320 * 64 * 6);
-  let offset = 0;
-  for (let i = 0; i < 320; i++) {
-    for (let j = 0; j < 64; j++) {
-      const p = i * 65 + j;
-      indices.set([p, p + 1, p + 65, p + 1, p + 66, p + 65], offset);
-      offset += 6;
+  const angle = gl.getUniformLocation(program, 'angle');
+  const light = gl.getUniformLocation(program, 'light');
+  const ruby = gl.getUniformLocation(program, 'ruby');
+  const vertices = [], indices = [], pieces = {};
+  const outline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  function lens(curve, cx, cy, depth, steps = 144) {
+    outline.setAttribute('d', curve);
+    const length = outline.getTotalLength();
+    const ring = Array.from({length: steps}, (_, i) => outline.getPointAtLength(i * length / steps));
+    const layers = 32;
+    for (let i = 0; i <= steps; i++) {
+      const p = ring[i % steps];
+      const prev = ring[(i + steps - 1) % steps], next = ring[(i + 1) % steps];
+      const dx = (p.x - cx) * .068, dy = (cy - p.y) * .068;
+      const tx = next.x - prev.x, ty = prev.y - next.y;
+      const u = i * 2 * Math.PI / steps;
+      for (let j = 0; j <= layers; j++) {
+        const v = (j / layers - .5) * Math.PI;
+        const c = Math.cos(v), s = Math.sin(v);
+        // A shallow flute catches the light along the cut edge.
+        const radius = c * (1 + .014 * Math.cos(7*v));
+        const slope = s * (1 + .014 * Math.cos(7*v)) + c * .098 * Math.sin(7*v);
+        const base = vertices.length / 8;
+        vertices.push((cx - 50) * .068 + dx * radius, (50 - cy) * .068 + dy * radius, depth * s,
+          -ty * depth * c, tx * depth * c, (tx * dy - ty * dx) * slope, u, v);
+        if (i < steps && j < layers) {
+          const b = base + layers + 1;
+          indices.push(base, b, base+1, b, b+1, base+1);
+        }
+      }
     }
   }
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  const uniform = name => gl.getUniformLocation(program, name);
-  const angle = uniform('angle'), lift = uniform('lift'), weights = uniform('weights');
-  const light = uniform('light'), day = uniform('day');
-  const cut = uniform('cut');
-  const split = uniform('split');
-  const pose = new Float32Array(4);
-  let width = 0;
-  function resize() {
-    const size = Math.min(1400, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 1.65)));
-    if (!size || width === size) return;
-    width = canvas.width = canvas.height = size;
-    gl.viewport(0, 0, size, size);
+  const stem = 'M50 54Q53 54 54 68Q55 85 68 96H32Q45 85 46 68Q47 54 50 54Z';
+  for (const suit of ['spade','heart','club','diamond']) {
+    const start = indices.length;
+    if (suit === 'club') {
+      for (const [x,y] of [[50,28],[28,59],[72,59]]) {
+        lens(`M${x} ${y-23}a23 23 0 1 1 0 46a23 23 0 1 1 0 -46Z`, x, y, 1.16, 72);
+      }
+    } else if (suit === 'spade') {
+      lens('M50 3C66 25 95 39 95 61C95 84 67 93 50 70C33 93 5 84 5 61C5 39 34 25 50 3Z', 50, 49, 1.12);
+    } else {
+      lens(document.querySelector(`#pip-${suit} path`).getAttribute('d'), 50, suit === 'heart' ? 42 : 50, 1.15);
+    }
+    if (suit === 'club' || suit === 'spade') lens(stem, 50, 79, .45, 64);
+    pieces[suit] = { start: start * 2, count: indices.length - start };
   }
-  const render = ({chapter, x, y, roll, clock, reveal, spread}) => {
-    const first = Math.floor(chapter), t = chapter - first;
-    pose.fill(0);
-    pose[first] = 1 - t;
-    if (t) pose[first + 1] = t;
-    gl.uniform4fv(weights, pose);
-    gl.uniform3f(angle, x + .24, y - .3, -.36 + roll);
-    gl.uniform1f(lift, .28 * Math.sin(clock * .71));
-    gl.uniform1f(light, .18 + .45 * Math.sin(clock * .44));
-    gl.uniform1f(day, document.documentElement.dataset.theme === 'light' ? 1 : 0);
-    gl.uniform1f(cut, reveal);
-    gl.uniform1f(split, spread);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+  for (let i = 0; i < 3; i++) {
+    gl.enableVertexAttribArray(i);
+    gl.vertexAttribPointer(i, i === 2 ? 2 : 3, gl.FLOAT, false, 32, i * 12);
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  die.addEventListener('pose', ({detail: {suit, x, y}}) => {
+    if (!die.classList.contains('live')) return;
+    const piece = pieces[suit];
+    gl.uniform2f(angle, x, y);
+    gl.uniform1f(light, .24 + y*.45);
+    gl.uniform1f(ruby, suit === 'heart' || suit === 'diamond' ? 1 : 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawElementsInstanced(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0, spread ? 3 : 1);
-  };
-  resize();
-  stage.addEventListener('pose', e => render(e.detail));
-  new ResizeObserver(() => { resize(); stage.dispatchEvent(new Event('paint')); }).observe(canvas);
-  canvas.addEventListener('webglcontextlost', () => stage.classList.remove('live'));
-  stage.classList.add('live');
+    gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, piece.start);
+  });
+  canvas.addEventListener('webglcontextlost', () => die.classList.remove('live'));
+  die.classList.add('live');
 })();

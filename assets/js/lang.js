@@ -32,11 +32,13 @@
   // point at them.
   const ATTRS = ['href', 'src', 'alt', 'aria-label', 'lang', 'hreflang', 'id'];
   const kids = (n) => {
-    if (n.getAttribute('role') === 'status') return [];
+    if (n.matches('[role="status"], .pcard, .flank')) return [];
     const out = [];
     for (const c of n.childNodes) {
       if (c.nodeType === 3) out.push(c);
-      else if (c.nodeType === 1 && c.localName !== 'script' && !c.matches('.splinters,a[href*="/cdn-cgi/content"]')) out.push(c);
+      else if (c.nodeType === 1 && !c.matches('script,.deckbar__fx,.dfly,a[href*="/cdn-cgi/content"]')) {
+        out.push(c.classList.contains('pin-spacer') ? c.firstElementChild : c);
+      }
     }
     return out;
   };
