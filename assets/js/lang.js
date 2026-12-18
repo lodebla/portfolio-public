@@ -36,7 +36,7 @@
     const out = [];
     for (const c of n.childNodes) {
       if (c.nodeType === 3) out.push(c);
-      else if (c.nodeType === 1 && c.localName !== 'script' && !c.matches('a[href*="/cdn-cgi/content"]')) out.push(c);
+      else if (c.nodeType === 1 && c.localName !== 'script' && !c.matches('.splinters,a[href*="/cdn-cgi/content"]')) out.push(c);
     }
     return out;
   };

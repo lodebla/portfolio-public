@@ -10,7 +10,7 @@
     precision highp float;
     uniform vec4 weights;
     uniform vec3 angle;
-    uniform float lift;
+    uniform float lift, split;
     out vec3 normal, position;
     out vec2 path;
     const float tau = 6.283185307;
@@ -41,7 +41,23 @@
       float width=.72+.08*cos(3.*u+lift)+.12*(1.-weights.x);
       float depth=.51+.05*sin(2.*u);
       vec3 p=centre+width*cos(v)*X+depth*sin(v)*Y;
-      normal=normalize(rotate(cos(v)*X/width+sin(v)*Y/depth));
+      // Three strands follow the same centreline at rest. Between projects
+      // they untangle into intersecting hoops, still in the visitor's grip.
+      if (split > 0.) {
+        float strand=float(gl_InstanceID)-1.;
+        float phase=strand*1.0472;
+        vec3 rim=vec3(cos(u),sin(u),0.);
+        vec3 N=rim*cos(v)+vec3(0.,0.,sin(v));
+        vec3 hoop=(2.44+.16*strand)*rim+.235*N;
+        hoop.yz=spin(phase+.48)*hoop.yz;
+        N.yz=spin(phase+.48)*N.yz;
+        hoop.xy=spin(phase*.55)*hoop.xy;
+        N.xy=spin(phase*.55)*N.xy;
+        p=mix(p,hoop,split);
+        normal=normalize(rotate(mix(normalize(cos(v)*X/width+sin(v)*Y/depth),N,split)));
+      } else {
+        normal=normalize(rotate(cos(v)*X/width+sin(v)*Y/depth));
+      }
       position=rotate(p);
       position.y+=.16*weights.x;
       path=vec2(u,v);
@@ -130,6 +146,7 @@
   const angle = uniform('angle'), lift = uniform('lift'), weights = uniform('weights');
   const light = uniform('light'), day = uniform('day');
   const cut = uniform('cut');
+  const split = uniform('split');
   const pose = new Float32Array(4);
   let width = 0;
   function resize() {
@@ -138,7 +155,7 @@
     width = canvas.width = canvas.height = size;
     gl.viewport(0, 0, size, size);
   }
-  const render = ({chapter, x, y, roll, clock, reveal}) => {
+  const render = ({chapter, x, y, roll, clock, reveal, spread}) => {
     const first = Math.floor(chapter), t = chapter - first;
     pose.fill(0);
     pose[first] = 1 - t;
@@ -149,8 +166,9 @@
     gl.uniform1f(light, .18 + .45 * Math.sin(clock * .44));
     gl.uniform1f(day, document.documentElement.dataset.theme === 'light' ? 1 : 0);
     gl.uniform1f(cut, reveal);
+    gl.uniform1f(split, spread);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
+    gl.drawElementsInstanced(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0, spread ? 3 : 1);
   };
   resize();
   stage.addEventListener('pose', e => render(e.detail));
