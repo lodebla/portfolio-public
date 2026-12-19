@@ -87,7 +87,7 @@
     routine(mobile);
   });
 
-  // Four engraved faces share one WebGL surface. The two outer cards always
+  // The engraved faces share one WebGL surface. The two outer cards always
   // lead to the neighbouring suits, even after rapid changes of direction.
   function handControls() {
     const hand = hero.querySelector('.hand');
@@ -419,7 +419,9 @@
       const vw = root.clientWidth;
       const step = (from, to) => cards.map((_, i) => from + ((to - from) * i) / (cards.length - 1));
       // The fan rises from just above the thumb in the bottom-right corner.
-      const cw = 170, ch = 112, reach = 560, inset = 22;
+      // Keep about 50px of each label exposed as the deck gains sections.
+      const cw = 170, ch = 112, inset = 22;
+      const reach = Math.max(560, 110 * (cards.length - 1));
       return { px: vw - inset + reach - cw, py: t.top - ch / 2 - 12, cw, ch, gap: reach - cw, angles: step(26, 0), tc };
     };
     // Rotate the card about its pivot end, then push it out along its own axis.

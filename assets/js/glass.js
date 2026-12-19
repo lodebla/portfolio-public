@@ -1,4 +1,4 @@
-// Fold the same SVG facets used in the small printed indices into the four 3D marks.
+// Fold the SVG facets used in the small printed indices into the 3D marks.
 (() => {
   const die = document.querySelector('.die');
   const canvas = die.querySelector('canvas');
