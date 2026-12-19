@@ -335,11 +335,11 @@ html.js .deckmenu { display: grid; }
 .flank { z-index: 1; transition: translate .4s var(--ease-out); }
 .stock { container-type: inline-size; background: var(--card); color: var(--ink); }
 .stock::before { opacity: .67; }
-.stock[data-suit="heart"], .flank[data-suit="heart"] .stock, .picks [data-pick="heart"] { color: var(--pip); }
-.picks [data-pick="boar"] svg { width: 1.8rem; height: 1.8rem; }
+.stock[data-suit="care"], .flank[data-suit="care"] .stock, .picks [data-pick="care"] { color: var(--pip); }
+.picks [data-pick] svg { width: 1.8rem; height: 1.8rem; }
 svg:has(> use[href="#pip-boar"]) { filter: drop-shadow(0 1px 1px #15184766); }
 :root:not([data-theme="dark"]) svg:has(> use[href="#pip-boar"]) { filter: brightness(.73) saturate(1.5); }
-.stock[data-suit="boar"] .die { width: 90%; }
+.stock .die { width: 90%; }
 .stock .idx { color: inherit; background: var(--card); font-size: 9.5cqi; }
 .stock .idx svg { width: 7cqi; height: 7cqi; margin-top: 1cqi; }
 .stock .idx--tl { top: 4cqi; left: 5cqi; }

@@ -97,7 +97,7 @@
     const flanks = [...hand.querySelectorAll('.flank')];
     const picks = [...hero.querySelectorAll('[data-pick]')];
     const links = [...hero.querySelectorAll('[data-for]')];
-    const pose = { x: -.15, y: -.22, suit: 'spade' };
+    const pose = { x: -.15, y: -.22, suit: picks[0].dataset.pick };
     const draw = new CustomEvent('pose', { detail: pose });
     let index = 0, drag, moved = false, frame;
     const paint = () => {
