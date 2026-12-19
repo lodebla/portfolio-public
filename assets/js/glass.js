@@ -22,7 +22,7 @@
     }
     void main() {
       position=rotate(point);
-      normal=rotate(surface);
+      normal=uv.x<0. ? surface : rotate(surface);
       path=uv;
       gl_Position=vec4(position.xy/3.64,-position.z*.14,1.-.042*position.z);
     }`;
@@ -48,6 +48,14 @@
       return col;
     }
     void main(){
+      // Paper facets carry their original ink instead of a lens normal.
+      if (path.x < 0.) {
+        vec3 fold=normalize(cross(dFdx(position),dFdy(position)));
+        float key=dot(fold,normalize(vec3(-.4,.65,.82)));
+        float glint=pow(max(0.,dot(fold,normalize(vec3(.4,.2,1.)))),16.);
+        color=vec4(normal*(.67+.36*key)+.14*glint,1.);
+        return;
+      }
       vec3 n=normalize(normal), eye=normalize(vec3(-position.xy*.04,1.));
       float face=abs(dot(n,eye));
       float u=path.x,v=path.y;
@@ -116,17 +124,61 @@
       }
     }
   }
+  // The straight folds in the original Clipboar icon form the two sides.
+  // Depth is measured from the spine in the icon's own coordinate system.
+  function origami() {
+    const depth = new Map([
+      [6, 8], [14, 12], [15, 11], [17, 12], [30.5, 15], [36, 16], [40.5, 16],
+      [52.8, 24], [64.4, 15], [72, 15], [78, 10], [82.5, 12], [88, 11],
+      [91, 17], [92.5, 9], [96.8, 14], [104, 13], [123, 6], [124.2, 6], [105, 10],
+    ]);
+    const edges = new Map();
+    function panel(points, color) {
+      const base = vertices.length / 8;
+      for (const [x,y,z] of points) {
+        vertices.push((x-65)*.052, (60-y)*.052, z*.052, ...color, -1, 0);
+      }
+      for (let i=2; i<points.length; i++) indices.push(base,base+i-1,base+i);
+    }
+    for (const path of document.querySelectorAll('#pip-boar path')) {
+      const rgb = path.getAttribute('fill').slice(1).match(/../g).map(c => parseInt(c,16)/255);
+      const tusk = path.getAttribute('fill') === '#fffdf5';
+      const points = path.getAttribute('d').slice(1,-1).split('L').map(pair => {
+        const [x,y] = pair.split(' ').map(Number);
+        return [x,y,tusk ? 12 : y < 30 ? 6 : y > 85 ? 16 : depth.get(x) ?? 10];
+      });
+      panel(points,rgb);
+      panel(points.map(([x,y,z]) => [x,y,-z]),rgb);
+      // Only exposed folds have a rim. Shared edges stay seamless.
+      for (let i=0; i<points.length; i++) {
+        const a = points[i], b = points[(i+1)%points.length];
+        const key = [a.join(),b.join()].sort().join(':');
+        if (!edges.delete(key)) edges.set(key, [a,b,rgb]);
+      }
+    }
+    for (const [a,b,color] of edges.values()) {
+      panel([a,b,[b[0],b[1],-b[2]],[a[0],a[1],-a[2]]],color.map(c => c*.72));
+    }
+    for (const side of [-1,1]) {
+      panel(Array.from({length:12}, (_,i) => {
+        const t = i*Math.PI/6;
+        return [106.4+2*Math.cos(t),50.3+2*Math.sin(t),side*14];
+      }),[.04,.04,.08]);
+    }
+  }
   const stem = 'M50 54Q53 54 54 68Q55 85 68 96H32Q45 85 46 68Q47 54 50 54Z';
-  for (const suit of ['spade','heart','club','diamond']) {
+  for (const suit of ['spade','heart','club','boar']) {
     const start = indices.length;
-    if (suit === 'club') {
+    if (suit === 'boar') {
+      origami();
+    } else if (suit === 'club') {
       for (const [x,y] of [[50,28],[28,59],[72,59]]) {
         lens(`M${x} ${y-23}a23 23 0 1 1 0 46a23 23 0 1 1 0 -46Z`, x, y, 1.16, 72);
       }
     } else if (suit === 'spade') {
       lens('M50 3C66 25 95 39 95 61C95 84 67 93 50 70C33 93 5 84 5 61C5 39 34 25 50 3Z', 50, 49, 1.12);
     } else {
-      lens(document.querySelector(`#pip-${suit} path`).getAttribute('d'), 50, suit === 'heart' ? 42 : 50, 1.15);
+      lens(document.querySelector('#pip-heart path').getAttribute('d'), 50, 42, 1.15);
     }
     if (suit === 'club' || suit === 'spade') lens(stem, 50, 79, .45, 64);
     pieces[suit] = { start: start * 2, count: indices.length - start };
@@ -145,7 +197,7 @@
     const piece = pieces[suit];
     gl.uniform2f(angle, x, y);
     gl.uniform1f(light, .24 + y*.45);
-    gl.uniform1f(ruby, suit === 'heart' || suit === 'diamond' ? 1 : 0);
+    gl.uniform1f(ruby, suit === 'heart' ? 1 : 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, piece.start);
   });
